@@ -10,7 +10,7 @@ using namespace hc;
 using namespace hc::ai;
 
 static std::string env(const char* n) {
-#ifdef _WIN32
+#ifdef _MSC_VER
     char* v = nullptr; std::size_t len = 0;
     if (_dupenv_s(&v, &len, n) || !v) return {};
     std::string s(v); free(v); return s;

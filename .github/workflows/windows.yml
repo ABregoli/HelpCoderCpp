@@ -25,18 +25,6 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --timeout 180 -j 2
-      - name: Pacchetto
-        run: cmake --install build --config Release --component app --prefix dist/HelpCoderCpp
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HelpCoderCpp-windows-x64
-          path: dist/HelpCoderCpp
-
-  updater:
-    runs-on: windows-2022
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
       - name: aggiorna.bat dai sorgenti presenti
         shell: cmd
         run: aggiorna.bat /locale /silenzioso
@@ -51,6 +39,12 @@ jobs:
           if ($p.HasExited) { throw "Il programma si è chiuso con codice $($p.ExitCode)" }
           Stop-Process $p
           Get-Content "$env:HELPCODER_HOME/logs/helpcoder.log"
+      - name: Pacchetto
+        run: cmake --install build --config Release --component app --prefix dist/HelpCoderCpp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HelpCoderCpp-windows-x64
+          path: dist/HelpCoderCpp
 
   extensions:
     runs-on: windows-2022

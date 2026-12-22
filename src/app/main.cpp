@@ -41,7 +41,7 @@ int run(const std::string& project) {
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     // Una sola istanza: il database e la porta degli editor non si condividono.
     const HANDLE single = CreateMutexW(nullptr, TRUE, L"Local\\HelpCoderCpp");
     if (GetLastError() == ERROR_ALREADY_EXISTS) { fl_alert("%s", "HelpCoderCpp è già aperto. Controlla l'area di notifica."); return 0; }
