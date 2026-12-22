@@ -29,5 +29,5 @@ endif()
 add_custom_command(TARGET HelpCoderCpp POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/resources $<TARGET_FILE_DIR:HelpCoderCpp>/resources
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/config $<TARGET_FILE_DIR:HelpCoderCpp>/config)
-install(TARGETS HelpCoderCpp RUNTIME DESTINATION .)
-install(DIRECTORY resources config DESTINATION . PATTERN "app.rc" EXCLUDE)
+install(TARGETS HelpCoderCpp RUNTIME DESTINATION . COMPONENT app)
+install(DIRECTORY resources config DESTINATION . COMPONENT app PATTERN "app.rc" EXCLUDE)

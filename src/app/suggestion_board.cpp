@@ -19,7 +19,12 @@ std::vector<Origin> originsOf(Source s) {
 }
 bool contains(const std::vector<Suggestion>& v, std::int64_t id) { return std::any_of(v.begin(), v.end(), [id](const auto& s) { return s.id == id; }); }
 bool sameText(const std::string& a, const std::string& b) { return util::collapseWhitespace(a) == util::collapseWhitespace(b); }
+bool defect(Category c) { return c == Category::Bug || c == Category::Memory || c == Category::Security || c == Category::Concurrency || c == Category::Syntax; }
 bool duplicates(const Suggestion& a, const Suggestion& b) {
+    // Fonti diverse danno categorie diverse allo stesso difetto (delete errato: "memoria" o "bug").
+    if (a.line == b.line && defect(a.category) && defect(b.category)) return true;
+    // I modelli piccoli ripetono i problemi già noti, a volte una riga più in là.
+    if (b.origin == Origin::Ai && std::abs(a.line - b.line) <= 2 && util::similarity(a.title, b.description) > 0.6) return true;
     return a.line <= b.endLine && b.line <= a.endLine && (a.category == b.category || util::similarity(a.title, b.title) > 0.6);
 }
 } // namespace
@@ -135,10 +140,11 @@ std::vector<Suggestion> SuggestionBoard::visible(const std::string& path, const 
     for (const auto source : {Source::Rules, Source::Clang, Source::Ai}) {
         const auto v = it->second.by.find(source);
         if (v == it->second.by.end()) continue;
+        // clang-tidy segnala spesso lo stesso errore con due controlli: per lui il confronto comprende i suoi stessi risultati.
         const auto better = out.size();
         for (const auto& s : v->second) {
             if (!set.categoryEnabled(s.category) || (set.verbosity == 0 && s.severity == Severity::Info)) continue;
-            if (std::any_of(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(better), [&](const auto& o) { return duplicates(o, s); })) continue;
+            if (std::any_of(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(source == Source::Clang ? out.size() : better), [&](const auto& o) { return duplicates(o, s); })) continue;
             out.push_back(s);
         }
     }

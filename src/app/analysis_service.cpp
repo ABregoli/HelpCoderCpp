@@ -37,7 +37,11 @@ void AnalysisService::shutdown() {
 void AnalysisService::drain() { for (int i = 0; i < 3; ++i) { parsing_.drain(); core_.database.drain(); contextQueue_.drain(); clangQueue_.drain(); ai_.drain(); core_.database.drain(); } }
 
 void AnalysisService::open(const ProjectPtr& p) {
-    for (auto* q : {&ai_, &clangQueue_, &contextQueue_, &parsing_}) q->cancel("");
+    // Restano in coda le richieste che non riguardano il progetto, come lo stato del server.
+    ai_.cancel("review:");
+    contextQueue_.cancel("index");
+    clangQueue_.cancel("");
+    parsing_.cancel("");
     {
         std::lock_guard l(mutex_);
         for (auto& [k, u] : urgent_) u.stop.request_stop();

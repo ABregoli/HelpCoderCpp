@@ -92,7 +92,7 @@ void DiffCanvas::draw() {
         if (vi < 0) {
             fl_color(t.surface);
             fl_rectf(x(), cy, w(), kRow);
-            clippedText("⋯ righe invariate", x() + 30, cy, w() - 40, kRow, kFont, t.smallSize, t.muted);
+            clippedText("… righe invariate", x() + 30, cy, w() - 40, kRow, kFont, t.smallSize, t.muted);
             continue;
         }
         const auto& row = rows_[static_cast<std::size_t>(vi)];
@@ -209,5 +209,6 @@ void DiffWindow::updateButtons() {
     decided_ ? reject_->deactivate() : reject_->activate();
     apply_->copy_label(("Applica tutte le modifiche approvate (" + std::to_string(approved_) + ")").c_str());
     approved_ ? apply_->activate() : apply_->deactivate();
+    cancel_->copy_label(decided_ && approved_ == 0 ? "Chiudi" : "Annulla");
 }
 } // namespace hc::ui

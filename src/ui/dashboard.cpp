@@ -21,6 +21,8 @@
 #include "utils/file_util.h"
 
 namespace hc::ui {
+namespace { constexpr const char* kCodeHint = "// Seleziona un suggerimento per vedere qui il codice interessato."; }
+
 namespace {
 constexpr int kToolbar = 46, kHeader = 50, kNotice = 30, kGap = 8;
 }
@@ -109,6 +111,7 @@ void Dashboard::build() {
     tabCode_ = new FlatButton(0, 0, 10, 26, "Codice", [this] { showCenter(false); });
     tabAnswer_ = new FlatButton(0, 0, 10, 26, "Approfondimento", [this] { showCenter(true); });
     code_ = new CodeView(0, 0, 100, 100);
+    code_->setCode(kCodeHint);
     explanation_ = std::make_unique<Fl_Text_Buffer>();
     explanation_->text("Scegli \"Approfondisci\" in un suggerimento per chiedere al modello una spiegazione.");
     answer_ = new Fl_Text_Display(0, 0, 100, 100);
@@ -326,8 +329,16 @@ void Dashboard::chooseProject() {
     if (!status_.projectRoot.empty()) c.directory(status_.projectRoot.c_str());
     if (c.show() == 0) actions_->openProject(util::normalizePath(util::toPath(c.filename())));
 }
-void Dashboard::openSettings() { settings_->open(); setDarkTitleBar(*settings_, theme().dark); }
-void Dashboard::openLearning() { learning_->open(); setDarkTitleBar(*learning_, theme().dark); }
+void Dashboard::openSettings() {
+    settings_->position(main_->x() + std::max(0, (main_->w() - settings_->w()) / 2), main_->y() + std::max(0, (main_->h() - settings_->h()) / 2));
+    settings_->open();
+    setDarkTitleBar(*settings_, theme().dark);
+}
+void Dashboard::openLearning() {
+    learning_->position(main_->x() + std::max(0, (main_->w() - learning_->w()) / 2), main_->y() + std::max(0, (main_->h() - learning_->h()) / 2));
+    learning_->open();
+    setDarkTitleBar(*learning_, theme().dark);
+}
 
 void Dashboard::settingsSaved(const Settings& s) {
     const bool themeChanged = s.window.theme != window_.theme;
@@ -361,6 +372,10 @@ void Dashboard::refreshSuggestions() {
     if (tray_) tray_->setTooltip("HelpCoderCpp: " + std::to_string(all.size()) + " suggerimenti");
     list_->setSuggestions(all);
     bottom_->setSuggestions(all);
+    if (selected_.id != 0 && std::none_of(all.begin(), all.end(), [this](const auto& s) { return s.id == selected_.id; })) {
+        selected_ = {};
+        code_->setCode(kCodeHint);
+    }
     side_->redraw();
 }
 void Dashboard::notice(Severity s, const std::string& text) {
@@ -417,6 +432,6 @@ void Dashboard::onLearning(const LearningView& v) { dispatcher_.post([this, v] {
 void Dashboard::onModels(const std::vector<std::string>& m, const std::string& e) { dispatcher_.post([this, m, e] { settings_->setModels(m, e); }); }
 void Dashboard::onNotice(Severity s, const std::string& t) { dispatcher_.post([this, s, t] { notice(s, t); }); }
 void Dashboard::onProjectOpened(const std::string&) {
-    dispatcher_.post([this] { suggestions_.clear(); selected_ = {}; code_->setCode(""); refreshSuggestions(); });
+    dispatcher_.post([this] { suggestions_.clear(); selected_ = {}; code_->setCode(kCodeHint); refreshSuggestions(); });
 }
 } // namespace hc::ui

@@ -1,0 +1,38 @@
+{
+  "name": "helpcoder-cpp",
+  "displayName": "HelpCoderCpp",
+  "description": "Collega VS Code all'assistente C++ locale HelpCoderCpp.",
+  "version": "1.0.0",
+  "publisher": "abregoli",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Linters", "Other"],
+  "extensionKind": ["ui"],
+  "activationEvents": ["onLanguage:cpp", "onLanguage:c"],
+  "main": "./extension.js",
+  "capabilities": { "untrustedWorkspaces": { "supported": true } },
+  "contributes": {
+    "commands": [
+      { "command": "helpcoder.analyze", "title": "HelpCoder: analizza il file corrente" },
+      { "command": "helpcoder.reconnect", "title": "HelpCoder: ricollega" }
+    ],
+    "configuration": {
+      "title": "HelpCoderCpp",
+      "properties": {
+        "helpcoder.connectionFile": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Percorso di editor.json. Vuoto: cartella dati predefinita di HelpCoderCpp."
+        },
+        "helpcoder.showDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mostra i suggerimenti anche fra i problemi di VS Code."
+        }
+      }
+    }
+  },
+  "scripts": { "test": "node --test" }
+}

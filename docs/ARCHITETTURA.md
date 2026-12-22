@@ -1,0 +1,65 @@
+# Architettura
+
+Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.cmake`: un `#include` non previsto non si collega.
+
+| Modulo | Compito |
+| --- | --- |
+| `utils` | File, hash, testo, log, processi esterni, misure di RAM e CPU |
+| `core` | Tipi condivisi, impostazioni JSON, code di lavoro, contratto fra logica e interfaccia |
+| `database` | SQLite, migrazioni, archivio di progetti, analisi e suggerimenti |
+| `monitoring` | File modificati, buffer degli editor, scelta del momento dell'analisi |
+| `analyzer` | Tree-sitter, regole statiche e predittive, clang-tidy |
+| `context` | Indice del progetto, ricerca semantica, contesto per il modello |
+| `ai` | Interfaccia dei backend, Ollama, llama.cpp, scelta del modello, richieste e risposte |
+| `learning` | Riscontri, preferenze, abitudini, dataset |
+| `patch` | Differenze, verifica, copia di sicurezza, applicazione, ripristino |
+| `integration` | Server locale per gli editor |
+| `ui` | Dashboard FLTK. Conosce solo `core` e il calcolo delle differenze |
+| `app` | Collega i moduli |
+
+## Dalla modifica al suggerimento
+
+1. `CodeMonitor` riceve il testo dal disco o dall'editor e `ChangeScheduler` decide quando analizzarlo.
+2. `AnalysisService` analizza la sintassi ed esegue le regole.
+3. In parallelo partono clang-tidy e l'aggiornamento dell'indice, poi la richiesta al modello con il contesto trovato.
+4. `SuggestionBoard` riceve i risultati, li riporta sul testo attuale, elimina i doppioni e riconosce i riscontri impliciti.
+5. La dashboard e l'editor ricevono l'elenco aggiornato.
+
+## Thread
+
+| Thread | Lavoro |
+| --- | --- |
+| Main | Solo FLTK |
+| Monitoring | Modifiche e debounce |
+| Parsing | Sintassi e regole |
+| Clang | clang-tidy, che può durare secondi |
+| Context | Indice e recupero del contesto. Durante l'indicizzazione completa serve le richieste urgenti fra un file e l'altro |
+| AI | Una richiesta alla volta |
+| Database | Unico thread che usa SQLite e la bacheca dei suggerimenti |
+| Patch | Scritture sui file, una alla volta |
+| Editor | Socket locali |
+
+`WorkerQueue` ordina per priorità (errori sintattici, problemi critici, suggerimenti locali, analisi approfondita, architettura). Un lavoro con la stessa chiave sostituisce il precedente e ne ferma l'esecuzione. Una domanda dell'utente interrompe l'analisi AI in corso, che riparte dopo.
+
+## Scelte
+
+- **Le risposte AI sono ancorate al testo reale.** Il modello indica la riga copiandola; se non esiste, il suggerimento si scarta. Una patch che introduce errori di sintassi viene tolta.
+- **Il contenuto dei file è trattato come dato** nelle richieste al modello, non come istruzioni.
+- **Vettori lessicali per impostazione predefinita.** La ricerca semantica funziona senza un modello apposito; se ne può indicare uno.
+- **clang-tidy sul codice non salvato** tramite un file system virtuale: il progetto non viene toccato. I soli header non vengono analizzati direttamente.
+- **Le modifiche ai file aperti passano dall'editor**, che le rende annullabili e rifiuta quelle superate.
+- **Accettare non significa solo cliccare.** Una modifica manuale diventa riscontro positivo solo se riproduce la proposta o risolve il problema; completamenti e modifiche non collegate non contano.
+
+## Aggiungere un backend AI
+
+Implementa `hc::ai::IAiBackend` e registralo:
+
+```cpp
+hc::ai::BackendFactory factory;
+factory.add("nome", [](const auto& endpoint) { return std::make_unique<MioBackend>(endpoint); });
+hc::app::AppController controller(paths, dashboard, factory);
+```
+
+## Prove con un modello reale
+
+`test_ai_live` si attiva con `HC_LIVE_OLLAMA` o `HC_LIVE_LLAMACPP` (indirizzo del server) e `HC_LIVE_MODEL`. Le altre prove usano server simulati. `extensions/vscode/test` prova l'estensione contro il programma in esecuzione se è definita `HELPCODER_FILE`.

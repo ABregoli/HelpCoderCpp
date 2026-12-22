@@ -34,7 +34,7 @@ void init(const std::filesystem::path& file, std::string_view level) {
     auto logger = std::make_shared<spdlog::logger>("helpcoder", sink);
     logger->set_pattern("%Y-%m-%d %H:%M:%S.%e [%l] [t%t] %v");
     logger->set_level(parse(level));
-    logger->flush_on(spdlog::level::warn);
+    logger->flush_on(spdlog::level::info);
     std::lock_guard lock(state().mutex);
     state().logger = std::move(logger);
 }

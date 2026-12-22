@@ -1,0 +1,86 @@
+# HelpCoderCpp
+
+Assistente C++ locale per Windows 11. Osserva il codice mentre lo scrivi, lo analizza con regole proprie, clang-tidy e un modello AI che gira sul tuo computer, e propone correzioni da una dashboard separata dall'editor. Nessuna riga di codice esce dal computer.
+
+![Dashboard](docs/immagini/dashboard.png)
+
+## Installazione
+
+Servono:
+
+- Windows 10 o 11 a 64 bit
+- Visual Studio 2022 con "Sviluppo di applicazioni desktop con C++"
+- [Git](https://git-scm.com/download/win)
+- [Ollama](https://ollama.com/download) o [llama.cpp](https://github.com/ggml-org/llama.cpp/releases), per i suggerimenti AI
+
+```bat
+git clone https://github.com/ABregoli/HelpCoderCpp.git
+cd HelpCoderCpp
+aggiorna.bat /locale /avvia
+```
+
+La prima compilazione scarica le librerie, fissate a versioni precise, e richiede alcuni minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`.
+
+### Aggiornamento
+
+Doppio clic su `aggiorna.bat`: scarica l'ultima versione da GitHub, compila e installa. Si ferma se hai modifiche locali non salvate in Git o se il programma è aperto. Impostazioni e memoria di apprendimento stanno in `%APPDATA%\HelpCoderCpp` e non vengono toccate.
+
+### Modello AI
+
+HelpCoderCpp non scarica modelli. Con Ollama:
+
+```bat
+ollama pull qwen2.5-coder:1.5b
+ollama pull qwen2.5-coder:7b
+ollama pull qwen2.5-coder:14b
+```
+
+Il programma sceglie da solo: leggero per le verifiche rapide, medio per i bug, avanzato per l'architettura. Se ne hai installato uno solo, usa quello. Con llama.cpp avvia `llama-server -m modello.gguf` e scegli il backend nelle impostazioni. Senza modello restano attive le regole statiche e clang-tidy.
+
+I modelli da 1,5 miliardi di parametri sono veloci ma sbagliano spesso. Per suggerimenti utili serve almeno la versione 7B, meglio con una scheda grafica.
+
+## Uso
+
+1. **Apri progetto** e scegli la cartella.
+2. Scrivi nel tuo editor. L'analisi parte dopo una pausa, alla chiusura di una funzione o con **Analizza ora** (F5).
+3. Apri un suggerimento per leggere problema, motivo, soluzione ed effetti collaterali.
+4. **Applica modifica** mostra il confronto. Il file cambia solo dopo **Accetta modifica** e **Applica tutte le modifiche approvate**.
+5. La scheda **Modifiche** ripristina la versione precedente.
+
+Prima di scrivere, il programma verifica che il codice interessato non sia cambiato e salva una copia. In caso di conflitto non scrive nulla.
+
+### Editor
+
+| Editor | Collegamento |
+| --- | --- |
+| Qualsiasi | Legge i file quando li salvi. |
+| VS Code | Copia `extensions/vscode` in `%USERPROFILE%\.vscode\extensions\helpcoder-cpp` e riavvia. Trasmette codice non salvato e cursore. |
+| Visual Studio 2022 | Compila `extensions/visualstudio` (serve "Sviluppo di estensioni di Visual Studio") e apri il `.vsix`. |
+| CLion, Qt Creator, altri | Estensione da scrivere con il [protocollo documentato](docs/PROTOCOLLO_EDITOR.md). |
+
+### Apprendimento
+
+Il programma ricorda suggerimenti accettati, rifiutati e corretti, ricava stile e librerie preferite e adatta i suggerimenti. Dopo rifiuti ripetuti smette di proporre una regola, tranne errori e problemi critici. La finestra **Apprendimento** mostra i dati e permette di cancellarli, escludere il progetto o esportarli per un fine-tuning LoRA, da eseguire a parte.
+
+### Analisi con clang-tidy
+
+Installa il componente "Strumenti Clang C++ per Windows" di Visual Studio, poi indica il percorso di `clang-tidy.exe` nelle impostazioni. Per risultati precisi serve `compile_commands.json` (`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` con il generatore Ninja).
+
+## Riservatezza
+
+- Il motore AI accetta solo indirizzi `127.x.x.x`, `localhost` e `::1`.
+- Nessuna telemetria e nessun download da parte del programma.
+- Il codice generato non viene mai eseguito.
+- La rete si può spegnere del tutto nelle impostazioni, anche verso il computer stesso.
+- Legge e modifica solo file dentro la cartella del progetto.
+- Il database locale contiene porzioni del tuo codice. **Elimina la memoria** cancella i dati di apprendimento.
+
+## Compilazione e test
+
+```bat
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+
+L'architettura è descritta in [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).
