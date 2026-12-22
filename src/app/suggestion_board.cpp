@@ -48,20 +48,29 @@ bool SuggestionBoard::relocate(Suggestion& s, const SnapshotPtr& to) {
 void SuggestionBoard::update(Update u) {
     const auto path = u.snapshot->path;
     auto& f = files_[path];
-    if (u.source == Source::Rules) applyRules(f, u);
+    if (u.source == Source::Rules && u.trigger == Trigger::Typing) applyTyping(f, u);
+    else if (u.source == Source::Rules) applyRules(f, u);
     else applySlow(f, u);
 }
+void SuggestionBoard::applyTyping(File& f, Update& u) {
+    auto& shown = f.by[Source::Rules];
+    // La riga che si sta scrivendo è incompleta: nuovi problemi si segnalano quando l'utente si ferma.
+    std::erase_if(u.found, [&](const Suggestion& s) {
+        return u.range.overlaps(s.line, s.endLine) && std::none_of(shown.begin(), shown.end(), [&](const auto& o) { return o.fingerprint() == s.fingerprint(); });
+    });
+    shown = store_.syncSuggestions(project_, u.snapshot->path, originsOf(Source::Rules), std::move(u.found));
+    for (const auto source : {Source::Clang, Source::Ai}) {
+        f.by[source] = f.base[source];
+        std::erase_if(f.by[source], [&](Suggestion& s) { return !relocate(s, u.snapshot); });
+    }
+    f.snapshot = u.snapshot;
+}
 void SuggestionBoard::applyRules(File& f, Update& u) {
-    auto& old = f.by[Source::Rules];
-    if (u.trigger == Trigger::Typing)
-        // La riga che si sta scrivendo è incompleta: nuovi problemi si segnalano quando l'utente si ferma.
-        std::erase_if(u.found, [&](const Suggestion& s) {
-            return u.range.overlaps(s.line, s.endLine) && std::none_of(old.begin(), old.end(), [&](const auto& o) { return o.fingerprint() == s.fingerprint(); });
-        });
+    const auto& old = f.base[Source::Rules];
     auto found = store_.syncSuggestions(project_, u.snapshot->path, originsOf(Source::Rules), std::move(u.found));
-    const auto before = f.snapshot;
+    const auto before = f.settled;
     const bool changed = before && before->hash != u.snapshot->hash;
-    if (changed && u.trigger != Trigger::Typing) {
+    if (changed) {
         for (const auto& o : old) {
             if (o.origin != Origin::StaticRule || contains(found, o.id) || o.affectedCode.empty()) continue;
             const auto after = learning::regionAfter(before->text, u.snapshot->text, o.line, o.endLine);
@@ -76,7 +85,7 @@ void SuggestionBoard::applyRules(File& f, Update& u) {
     if (changed) {
         for (const auto source : {Source::Clang, Source::Ai}) {
             std::vector<Suggestion> kept;
-            for (auto& s : f.by[source]) {
+            for (auto& s : f.base[source]) {
                 auto moved = s;
                 if (relocate(moved, u.snapshot)) { kept.push_back(std::move(moved)); continue; }
                 store_.setStatus(s.id, SuggestionStatus::Obsolete);
@@ -85,15 +94,17 @@ void SuggestionBoard::applyRules(File& f, Update& u) {
                 if (learning::classifyManualEdit(s.affectedCode, after, s.alternativeCode, false) == FeedbackKind::Adopted) feedback_(FeedbackKind::Adopted, s, after);
                 else f.touched.push_back({s, after});
             }
-            f.by[source] = std::move(kept);
+            f.base[source] = std::move(kept);
         }
         if (f.touched.size() > 50) f.touched.erase(f.touched.begin(), f.touched.end() - 50);
     }
-    f.snapshot = u.snapshot;
-    old = std::move(found);
+    f.base[Source::Rules] = std::move(found);
+    f.settled = f.snapshot = u.snapshot;
+    f.by = f.base;
 }
 void SuggestionBoard::applySlow(File& f, Update& u) {
-    if (!f.snapshot) f.snapshot = u.snapshot;
+    if (!f.snapshot) f.settled = f.snapshot = u.snapshot;
+    if (!f.settled) f.settled = f.snapshot;
     std::erase_if(u.found, [&](Suggestion& s) { return !relocate(s, f.snapshot); });
     auto& current = f.by[u.source];
     if (u.source == Source::Ai) {
@@ -108,6 +119,8 @@ void SuggestionBoard::applySlow(File& f, Update& u) {
         for (const auto& s : current) if (!u.range.overlaps(s.line, s.endLine)) u.found.push_back(s);
     }
     current = store_.syncSuggestions(project_, u.snapshot->path, originsOf(u.source), std::move(u.found));
+    f.base[u.source] = current;
+    std::erase_if(f.base[u.source], [&](Suggestion& s) { return !relocate(s, f.settled); });
 }
 void SuggestionBoard::observeApplied(File& f, const SnapshotPtr& now) {
     std::erase_if(f.applied, [&](const Applied& a) {
@@ -127,11 +140,12 @@ std::optional<Suggestion> SuggestionBoard::find(std::int64_t id) const {
     return std::nullopt;
 }
 std::string SuggestionBoard::remove(std::int64_t id) {
-    for (auto& [p, f] : files_) for (auto& [src, v] : f.by) if (std::erase_if(v, [id](const auto& s) { return s.id == id; }) > 0) return p;
-    return {};
+    std::string path;
+    for (auto& [p, f] : files_) for (auto* lists : {&f.by, &f.base}) for (auto& [src, v] : *lists) if (std::erase_if(v, [id](const auto& s) { return s.id == id; }) > 0) path = p;
+    return path;
 }
 void SuggestionBoard::markAccepted(std::int64_t id) {
-    for (auto& [p, f] : files_) for (auto& [src, v] : f.by) for (auto& s : v) if (s.id == id) s.status = SuggestionStatus::Accepted;
+    for (auto& [p, f] : files_) for (auto* lists : {&f.by, &f.base}) for (auto& [src, v] : *lists) for (auto& s : v) if (s.id == id) s.status = SuggestionStatus::Accepted;
 }
 std::vector<Suggestion> SuggestionBoard::visible(const std::string& path, const Settings& set, const learning::PreferenceModel* prefs) const {
     std::vector<Suggestion> out;

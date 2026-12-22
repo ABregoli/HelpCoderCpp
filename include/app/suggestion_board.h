@@ -43,13 +43,17 @@ public:
 private:
     struct Touched { Suggestion suggestion; std::string after; };
     struct Applied { Suggestion suggestion; std::string text; std::int64_t when = 0; };
+    using Lists = std::map<Source, std::vector<Suggestion>>;
     struct File {
-        SnapshotPtr snapshot;
-        std::map<Source, std::vector<Suggestion>> by;
+        SnapshotPtr snapshot;           ///< testo a cui si riferisce by
+        Lists by;                       ///< suggerimenti mostrati
+        SnapshotPtr settled;            ///< testo dell'ultima analisi completa: la digitazione non lo cambia
+        Lists base;                     ///< suggerimenti di quel momento, da cui si ricavano i riscontri
         std::vector<Touched> touched;   ///< suggerimenti AI il cui codice è cambiato, in attesa di nuova verifica
         std::vector<Applied> applied;
     };
     void applyRules(File& f, Update& u);
+    void applyTyping(File& f, Update& u);
     void applySlow(File& f, Update& u);
     void observeApplied(File& f, const SnapshotPtr& now);
     static bool relocate(Suggestion& s, const SnapshotPtr& to);

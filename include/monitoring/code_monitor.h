@@ -54,7 +54,7 @@ public:
     [[nodiscard]] std::vector<ChangeRecord> history(const std::string& path) const;
 
 private:
-    struct FileState { SnapshotPtr latest, analyzed; bool buffer = false; int cursor = 0; };
+    struct FileState { SnapshotPtr latest, analyzed; bool buffer = false, typed = false; int cursor = 0; };  // typed: esaminato durante la digitazione dopo l'ultima analisi completa
     void run(std::stop_token st);
     void post(std::function<void()> f);
     void ingest(const std::string& path, SnapshotPtr snap, int cursor);

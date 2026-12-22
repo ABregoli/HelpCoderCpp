@@ -132,9 +132,10 @@ void CodeMonitor::emit(const std::string& path, Trigger t, int first, int last) 
         if (it == files_.end() || !it->second.latest) return;
         auto& f = it->second;
         // Contenuto tornato identico a quello già analizzato: niente da rifare.
-        if (t != Trigger::Manual && t != Trigger::FileOpened && f.analyzed && f.analyzed->hash == f.latest->hash) return;
+        if (t != Trigger::Manual && t != Trigger::FileOpened && f.analyzed && !f.typed && f.analyzed->hash == f.latest->hash) return;
         e = {f.latest, f.analyzed, t, first, last, f.cursor};
-        if (t != Trigger::Typing) f.analyzed = f.latest;
+        f.typed = t == Trigger::Typing;
+        if (!f.typed) f.analyzed = f.latest;
     }
     cb_.changed(std::move(e));
 }
