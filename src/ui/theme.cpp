@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <map>
+#include <set>
 #include <memory>
 #include <tuple>
 
@@ -108,12 +109,13 @@ void loadTheme(const std::filesystem::path& resources, const std::string& name) 
     const auto ui = st.value("fallbackUiFont", std::string("Sans"));
     const auto code = st.value("fallbackCodeFont", std::string("Monospace"));
 #endif
-    // Prefisso di stile richiesto da FLTK: ' ' normale, 'B' grassetto. FLTK conserva il puntatore.
-    static std::string regular, bold, mono;
-    regular = " " + ui; bold = "B" + ui; mono = " " + code;
-    Fl::set_font(kFont, regular.c_str());
-    Fl::set_font(kBold, bold.c_str());
-    Fl::set_font(kCode, mono.c_str());
+    // Prefisso di stile richiesto da FLTK: ' ' normale, 'B' grassetto. FLTK conserva il puntatore e
+    // legge ancora quello vecchio durante la sostituzione, perciò i nomi non vengono mai liberati.
+    static std::set<std::string> names;
+    const auto keep = [](std::string n) { return names.insert(std::move(n)).first->c_str(); };
+    Fl::set_font(kFont, keep(" " + ui));
+    Fl::set_font(kBold, keep("B" + ui));
+    Fl::set_font(kCode, keep(" " + code));
     s.theme = t;
 
     Fl::scheme("gtk+");

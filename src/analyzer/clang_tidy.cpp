@@ -104,6 +104,22 @@ std::vector<Suggestion> parseClangTidy(const std::string& output, const Snapshot
     return out;
 }
 
+namespace {
+/// Visual Studio non aggiunge clang-tidy al PATH: se è indicato solo il nome si cerca nelle cartelle abituali.
+std::string locate(const std::string& executable) {
+#ifdef _WIN32
+    if (executable == "clang-tidy" || executable == "clang-tidy.exe") {
+        std::error_code ec;
+        for (const char* vs : {"Community", "Professional", "Enterprise", "BuildTools"})
+            for (const char* root : {"C:/Program Files", "C:/Program Files (x86)"})
+                if (const auto p = fs::path(root) / "Microsoft Visual Studio/2022" / vs / "VC/Tools/Llvm/x64/bin/clang-tidy.exe"; fs::exists(p, ec)) return util::fromPath(p);
+        if (const fs::path p = "C:/Program Files/LLVM/bin/clang-tidy.exe"; fs::exists(p, ec)) return util::fromPath(p);
+    }
+#endif
+    return executable;
+}
+} // namespace
+
 ClangTidyResult runClangTidy(const SnapshotPtr& snap, const ClangTidyOptions& o, std::stop_token st) {
     ClangTidyResult r;
     Scratch scratch(o.scratchDir / ("tidy-" + util::sha256(snap->path + snap->hash).substr(0, 16)));
@@ -116,7 +132,7 @@ ClangTidyResult runClangTidy(const SnapshotPtr& snap, const ClangTidyOptions& o,
                                              {"contents", {{{"name", util::fromPath(path.filename())}, {"type", "file"}, {"external-contents", util::fromPath(copy)}}}}}}}};
     const auto overlayFile = scratch.dir / "overlay.yaml";
     util::writeFileAtomic(overlayFile, overlay.dump());  // JSON è un sottoinsieme di YAML
-    std::vector<std::string> args{o.executable, "--quiet", "--vfsoverlay=" + util::fromPath(overlayFile)};
+    std::vector<std::string> args{locate(o.executable), "--quiet", "--vfsoverlay=" + util::fromPath(overlayFile)};
     bool config = false;
     std::error_code ec;
     for (auto d = path.parent_path(); util::isInside(o.projectRoot, d); d = d.parent_path()) { if (fs::exists(d / ".clang-tidy", ec)) { config = true; break; } if (d == d.parent_path()) break; }
@@ -127,7 +143,12 @@ ClangTidyResult runClangTidy(const SnapshotPtr& snap, const ClangTidyOptions& o,
     if (db.empty()) for (auto& f : fallbackFlags(o.projectRoot, snap->path)) args.push_back(std::move(f));
     util::ProcessResult p;
     try { p = util::runProcess(args, o.projectRoot, std::chrono::seconds(o.timeoutSeconds), st); }
-    catch (const std::exception& e) { r.available = false; r.note = e.what(); return r; }
+    catch (const std::exception&) {
+        r.available = false;
+        r.note = o.language != "en" ? "clang-tidy non trovato: le sue verifiche sono sospese. Installa \"Strumenti Clang C++ per Windows\" di Visual Studio o indica il percorso nelle impostazioni."
+                                    : "clang-tidy not found: its checks are suspended. Install the Visual Studio Clang tools or set its path in the settings.";
+        return r;
+    }
     r.cancelled = p.cancelled;
     if (p.timedOut) r.note = o.language != "en" ? "clang-tidy ha superato il tempo massimo" : "clang-tidy timed out";
     if (!p.cancelled && !p.timedOut) r.suggestions = parseClangTidy(p.output, snap, o.language, &r.note);

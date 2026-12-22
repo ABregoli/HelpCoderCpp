@@ -37,6 +37,8 @@ jobs:
           $p = Start-Process HelpCoderCpp/HelpCoderCpp.exe -ArgumentList "$PWD/src" -PassThru
           Start-Sleep 15
           if ($p.HasExited) { throw "Il programma si è chiuso con codice $($p.ExitCode)" }
+          $p.Refresh()
+          if ($p.MainWindowTitle -notlike 'HelpCoderCpp*src') { throw "Titolo inatteso: $($p.MainWindowTitle)" }
           Stop-Process $p
           Get-Content "$env:HELPCODER_HOME/logs/helpcoder.log"
       - name: Pacchetto

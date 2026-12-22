@@ -64,7 +64,7 @@ Il programma ricorda suggerimenti accettati, rifiutati e corretti, ricava stile 
 
 ### Analisi con clang-tidy
 
-Installa il componente "Strumenti Clang C++ per Windows" di Visual Studio, poi indica il percorso di `clang-tidy.exe` nelle impostazioni. Per risultati precisi serve `compile_commands.json` (`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` con il generatore Ninja).
+Installa il componente "Strumenti Clang C++ per Windows" di Visual Studio: il programma lo trova da solo. Un altro percorso si indica nelle impostazioni. Per risultati precisi serve `compile_commands.json` (`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` con il generatore Ninja).
 
 ## Riservatezza
 
