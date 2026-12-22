@@ -180,7 +180,7 @@ std::vector<int> ProjectStore::metricHistory(std::int64_t project, const std::st
 
 std::int64_t ProjectStore::recordAccepted(std::int64_t project, const AcceptedChange& a) {
     auto st = c_.prepare("INSERT INTO accepted_changes(suggestion_id,project_id,file,before_hash,after_hash,backup_path,target,applied_at) "
-                         "VALUES(NULLIF(?,0),?,?,?,?,?,?,?)");
+                         "VALUES((SELECT id FROM suggestions WHERE id=?),?,?,?,?,?,?,?)");
     st.bindAll(a.suggestionId, project, a.file, a.beforeHash, a.afterHash, a.backupPath, a.target, a.appliedAt);
     st.run();
     return c_.lastInsertId();

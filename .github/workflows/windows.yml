@@ -25,10 +25,13 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --timeout 180 -j 2
+      # Anche con un test fallito: un solo giro mostra tutti i problemi.
       - name: aggiorna.bat dai sorgenti presenti
+        if: ${{ !cancelled() }}
         shell: cmd
         run: aggiorna.bat /locale /silenzioso
       - name: Programma installato
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $files = 'HelpCoderCpp.exe', 'config/settings.json', 'config/models.json', 'resources/icons/app.svg'

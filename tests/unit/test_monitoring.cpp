@@ -78,7 +78,7 @@ struct MonitorTest : testing::Test {
         Settings s;
         s.debounceMs = 100; s.pollIntervalMs = 200; s.analyzeWhileTyping = false;
         monitor.open(ProjectFilter(d.path(), s.excludedDirs, {}), s);
-        std::this_thread::sleep_for(300ms);
+        monitor.sync();
     }
 };
 TEST_F(MonitorTest, DetectsDiskChangesAndRemoval) {
@@ -93,6 +93,18 @@ TEST_F(MonitorTest, DetectsDiskChangesAndRemoval) {
     ASSERT_TRUE(test::waitFor([&] { return count() == 2; }));
     std::filesystem::remove(d.path() / "a.cpp");
     ASSERT_TRUE(test::waitFor([&] { std::lock_guard l(m); return removed.size() == 1; }));
+}
+TEST_F(MonitorTest, SavingByReplacementIsNotARemoval) {
+    d.write("a.cpp", "int a;\n");
+    open();
+    // Eliminazione notata a metà del salvataggio.
+    std::filesystem::remove(d.path() / "a.cpp");
+    std::this_thread::sleep_for(350ms);
+    d.write("a.cpp", "int a;\nint b;\n");
+    ASSERT_TRUE(test::waitFor([&] { return count() == 1; }));
+    std::this_thread::sleep_for(1300ms);
+    std::lock_guard l(m);
+    EXPECT_TRUE(removed.empty());
 }
 TEST_F(MonitorTest, UnsavedBufferWinsOverDisk) {
     const auto a = d.write("a.cpp", "int a;\n");

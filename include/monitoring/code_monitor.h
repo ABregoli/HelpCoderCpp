@@ -49,6 +49,8 @@ public:
     /// Emette subito un evento Manual (o quello indicato) con il contenuto più recente del file.
     void request(const std::string& path, Trigger trigger = Trigger::Manual);
 
+    /// Attende che quanto richiesto finora sia stato eseguito.
+    void sync();
     /// Ultimo contenuto noto: buffer dell'editor se aperto, altrimenti disco. Nullo se non leggibile.
     [[nodiscard]] SnapshotPtr current(const std::string& path) const;
     [[nodiscard]] std::vector<ChangeRecord> history(const std::string& path) const;
@@ -59,6 +61,8 @@ private:
     void post(std::function<void()> f);
     void ingest(const std::string& path, SnapshotPtr snap, int cursor);
     void emit(const std::string& path, Trigger t, int first, int last);
+    void diskChanged(const std::string& path, bool removed);
+    void recheck();
     [[nodiscard]] static SchedulerOptions options(const Settings& s);
 
     Callbacks cb_;
@@ -69,6 +73,9 @@ private:
     std::map<std::string, std::deque<ChangeRecord>> history_;
     ProjectFilter filter_;
     ChangeScheduler scheduler_;               ///< usato solo dal Monitoring Thread
+    /// File momentaneamente assenti o illeggibili: molti programmi salvano sostituendo il file.
+    struct Retry { std::chrono::steady_clock::time_point due; int left = 0; };
+    std::map<std::string, Retry> retries_;    ///< idem
     std::unique_ptr<IFileWatcher> watcher_;   ///< idem
     std::jthread thread_;
 };

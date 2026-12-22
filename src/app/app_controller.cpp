@@ -47,7 +47,7 @@ AppController::~AppController() {
     analysis_.shutdown();
     core_.database.shutdown();
 }
-void AppController::drain() { patches_.drain(); analysis_.drain(); patches_.drain(); core_.database.drain(); }
+void AppController::drain() { monitor_.sync(); patches_.drain(); analysis_.drain(); patches_.drain(); core_.database.drain(); }
 
 void AppController::start(const std::string& project) {
     const auto s = core_.settings();

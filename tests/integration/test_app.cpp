@@ -81,7 +81,6 @@ struct AppTest : testing::Test {
         app->start(root);
         ASSERT_TRUE(ui.eventually([&] { return ui.opened > 0; }));
         app->drain();
-        std::this_thread::sleep_for(std::chrono::milliseconds(300));  // prima scansione del watcher
     }
     void write(const std::string& text) { util::writeFileAtomic(util::toPath(file), text); }
     std::string read() { return *util::readFile(util::toPath(file)); }
