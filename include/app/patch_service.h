@@ -23,6 +23,8 @@ public:
     /// Prepara il confronto fra il testo attuale e quello proposto.
     void preview(const Suggestion& s);
     void approve(std::int64_t id, const std::vector<std::size_t>& hunks);
+    /// Applica una modifica che l'utente ha visto per intero e accettato nell'editor.
+    void applyAccepted(const Suggestion& s);
     void discard(std::int64_t id);
     void applyApproved();
     void rollback(std::int64_t change);

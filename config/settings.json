@@ -50,7 +50,8 @@
   "network": {
     "editorPort": 47831,
     "editorServer": true,
-    "enabled": true
+    "enabled": true,
+    "inlineSuggestions": true
   },
   "window": {
     "alwaysOnTop": false,

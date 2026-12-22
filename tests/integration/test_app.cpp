@@ -294,6 +294,27 @@ TEST_F(EditorTest, AnalyzesUnsavedTextAndEditsTheBuffer) {
     ASSERT_TRUE(ui.eventually([&] { return ui.overview.changes.size() == 1; }));
     EXPECT_EQ(ui.overview.changes[0].target, "editor");
 }
+TEST_F(EditorTest, AcceptsTheTextShownInline) {
+    write("int main() { return 0; }\n");
+    connect();
+    buffer(kCode, 3, 12);
+    json shown;
+    ASSERT_TRUE(test::waitFor([&] {
+        const auto message = read("suggestions");
+        for (const auto& t : message.value("inline", json::array())) if (t["text"] == "→ delete[] p;") shown = t;
+        return !shown.is_null();
+    }));
+    EXPECT_EQ(shown["line"], 13);
+    ASSERT_EQ(shown["complete"], true);
+    send({{"type", "accept"}, {"path", file}, {"id", shown["id"]}, {"version", 3}});
+    const auto e = read("applyEdit");
+    ASSERT_EQ(e["text"], "    delete[] p;\n");
+    buffer(util::replaceAll(kCode, "delete p;", "delete[] p;"), 4);
+    send({{"type", "editResult"}, {"id", e["id"]}, {"ok", true}});
+    ASSERT_TRUE(ui.eventually([&] { return ui.overview.changes.size() == 1; }));
+    EXPECT_TRUE(ui.previews.empty());
+    EXPECT_EQ(AppTest::read(), "int main() { return 0; }\n") << "il salvataggio resta all'utente";
+}
 TEST_F(EditorTest, RefusedEditChangesNothing) {
     write(kCode);
     connect();

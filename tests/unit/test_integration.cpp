@@ -18,6 +18,35 @@ TEST(MinimalEdit, ReplacesOnlyChangedLines) {
     const auto del = minimalEdit("a\nb", "a\n");
     EXPECT_EQ(del.startLine, 1); EXPECT_EQ(del.endLine, 2); EXPECT_EQ(del.text, "");
 }
+namespace {
+Suggestion fix(const std::string& text, int first, int last, const std::string& replacement, Severity severity = Severity::Warning) {
+    Suggestion s;
+    s.id = first * 10 + static_cast<int>(severity);
+    s.title = "Titolo"; s.severity = severity;
+    s.snapshot = makeSnapshot("/p/a.cpp", text);
+    s.line = first; s.endLine = last;
+    s.affectedCode = std::string(util::linesOf(text, first, last));
+    s.alternativeCode = replacement;
+    return s;
+}
+} // namespace
+TEST(InlineTexts, OnlyWholeOneLineChangesCanBeAccepted) {
+    const std::string text = "void f() {\n    delete p;\n    a();\n    b();\n}\n";
+    auto plain = fix(text, 5, 5, "");
+    auto v = inlineTexts({fix(text, 2, 2, "    delete[] p;\n"), fix(text, 3, 4, "    c();\n    d();\n"), plain}, "it");
+    ASSERT_EQ(v.size(), 3u);
+    EXPECT_EQ(v[0].text, "→ delete[] p;"); EXPECT_EQ(v[0].line, 2); EXPECT_TRUE(v[0].complete);
+    EXPECT_EQ(v[1].text, "Titolo"); EXPECT_FALSE(v[1].complete);
+    EXPECT_EQ(v[2].text, "Titolo"); EXPECT_FALSE(v[2].complete);
+    v = inlineTexts({fix(text, 3, 4, "    b();\n")}, "it");
+    EXPECT_EQ(v[0].text, "→ elimina questa riga"); EXPECT_EQ(v[0].line, 3); EXPECT_TRUE(v[0].complete);
+    // Troppo lunga per essere letta per intero: si passa dal confronto.
+    EXPECT_FALSE(inlineTexts({fix(text, 2, 2, "    " + std::string(300, 'x') + ";\n")}, "it")[0].complete);
+    // Una sola indicazione per riga, la più grave.
+    v = inlineTexts({fix(text, 2, 2, "    delete[] p;\n"), fix(text, 2, 2, "", Severity::Critical)}, "it");
+    ASSERT_EQ(v.size(), 1u);
+    EXPECT_EQ(v[0].severity, Severity::Critical);
+}
 struct TestClient {
     Socket s;
     std::string in;
@@ -42,7 +71,7 @@ struct ServerTest : testing::Test {
     std::atomic<int> clients{0};
     EditorServer server{{[this](const std::string& p, std::string t, std::int64_t, int c) { std::lock_guard l(m); buffers[p] = std::move(t); cursor = c; },
                          [this](const std::string& p) { std::lock_guard l(m); closed.push_back(p); },
-                         [this](const std::string&, int c) { std::lock_guard l(m); cursor = c; }, [](const std::string&) {}, [this](int n) { clients = n; }, [] { return std::string("/p"); }}};
+                         [this](const std::string&, int c) { std::lock_guard l(m); cursor = c; }, [](const std::string&) {}, [this](int n) { clients = n; }, [] { return std::string("/p"); }, {}}};
     std::string path = util::normalizePath(util::toPath("/p/a.cpp"));
     void SetUp() override { server.start(0, "segreto"); }
     template <class F> bool eventually(F f) { return test::waitFor([&] { std::lock_guard l(m); return f(); }); }
@@ -97,6 +126,31 @@ TEST_F(ServerTest, EditsGoThroughTheEditor) {
     c.read();
     c.s.close();
     EXPECT_TRUE(test::waitFor([&] { return result == 2; })) << "lo scollegamento chiude la richiesta";
+}
+TEST_F(ServerTest, InlineActionsNeedWhatTheUserSaw) {
+    std::vector<std::pair<std::int64_t, InlineAction>> acts;
+    server.stop();
+    EditorServer s({[](const std::string&, std::string, std::int64_t, int) {}, [](const std::string&) {}, [](const std::string&, int) {}, [](const std::string&) {}, [](int) {}, [] { return std::string(); },
+                    [&](std::int64_t id, InlineAction a) { std::lock_guard l(m); acts.emplace_back(id, a); }});
+    s.start(0, "segreto");
+    TestClient c(s.port());
+    c.hello("segreto");
+    c.read();
+    c.send({{"type", "buffer"}, {"path", "/p/a.cpp"}, {"text", "x"}, {"version", 5}});
+    ASSERT_TRUE(eventually([&] { return s.owns(path); }));
+    s.publish(path, {}, {{1, 2, "→ y", Severity::Error, true}, {2, 3, "Titolo", Severity::Error, false}});
+    const auto m1 = c.read();
+    EXPECT_EQ(m1["inline"][0]["text"], "→ y");
+    EXPECT_EQ(m1["inline"][1]["complete"], false);
+    const auto act = [&](const char* type, int id, int version) { c.send({{"type", type}, {"path", "/p/a.cpp"}, {"id", id}, {"version", version}}); };
+    act("accept", 9, 5);     // mai mostrato
+    act("accept", 1, 4);     // testo superato
+    act("accept", 1, 5);
+    act("accept", 2, 5);     // incompleto: solo confronto
+    act("dismiss", 2, 5);
+    ASSERT_TRUE(eventually([&] { return acts.size() >= 3; }));
+    using A = InlineAction;
+    EXPECT_EQ(acts, (std::vector<std::pair<std::int64_t, A>>{{1, A::Apply}, {2, A::Review}, {2, A::Dismiss}}));
 }
 TEST(ConnectionFile, KeepsTokenAcrossRestarts) {
     test::TempDir d;

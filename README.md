@@ -70,6 +70,17 @@ Prima di scrivere, il programma verifica che il codice interessato non sia cambi
 | Visual Studio 2022 | Compila `extensions/visualstudio` (serve "Sviluppo di estensioni di Visual Studio") e apri il `.vsix`. |
 | CLion, Qt Creator, altri | Estensione da scrivere con il [protocollo documentato](docs/PROTOCOLLO_EDITOR.md). |
 
+Con un editor collegato i suggerimenti compaiono anche nel codice, a fine riga e semitrasparenti. Il file cambia solo se accetti:
+
+![Suggerimenti in VS Code](docs/immagini/suggerimenti-editor.png)
+
+| | VS Code | Visual Studio 2022 |
+| --- | --- | --- |
+| Accetta | `Ctrl+Alt+Invio` sulla riga, o passa il mouse | `Ctrl+Alt+Invio` sulla riga, o passa il mouse |
+| Rifiuta | `Ctrl+Alt+Backspace`, o passa il mouse | `Ctrl+Alt+Backspace`, o passa il mouse |
+
+Si accettano così le modifiche di una sola riga, visibili per intero. Le altre aprono il confronto. L'opzione **Mostra i suggerimenti nel codice, in trasparenza** è in Impostazioni, scheda **Apprendimento e rete**.
+
 ### Apprendimento
 
 Il programma ricorda suggerimenti accettati, rifiutati e corretti, ricava stile e librerie preferite e adatta i suggerimenti. Dopo rifiuti ripetuti smette di proporre una regola, tranne errori e problemi critici. La finestra **Apprendimento** mostra i dati e permette di cancellarli, escludere il progetto o esportarli per un fine-tuning LoRA, da eseguire a parte.

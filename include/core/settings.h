@@ -85,6 +85,7 @@ struct Settings {
     bool networkEnabled = true;   ///< false: nessun socket, nemmeno verso localhost
     bool editorServerEnabled = true;
     int editorPort = 47831;
+    bool inlineSuggestions = true;   ///< testo semitrasparente accanto al codice, negli editor collegati
     std::string logLevel = "info";
     WindowSettings window;
     ModelSettings models;

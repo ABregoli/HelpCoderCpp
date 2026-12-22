@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "core/types.h"
+#include "integration/inline_text.h"
 #include "integration/socket.h"
 
 namespace hc::integration {
@@ -21,6 +22,9 @@ namespace hc::integration {
 struct LineEdit { int startLine = 0, endLine = 0; std::string text; };
 /// La più piccola sostituzione di righe che trasforma before in after.
 LineEdit minimalEdit(const std::string& before, const std::string& after);
+
+/// Apply: scrivi la modifica mostrata per intero. Review: apri il confronto. Dismiss: rifiuta.
+enum class InlineAction { Apply, Review, Dismiss };
 
 /// Accetta solo client dello stesso computer che conoscono il token.
 class EditorServer {
@@ -34,6 +38,8 @@ public:
         std::function<void(const std::string& path)> analyze;
         std::function<void(int count)> clients;
         std::function<std::string()> project;
+        /// L'utente ha scelto un comando su un suggerimento mostrato nell'editor.
+        std::function<void(std::int64_t suggestion, InlineAction action)> act;
     };
     using EditDone = std::function<void(bool ok, const std::string& error)>;
 
@@ -54,12 +60,12 @@ public:
     /// Chiede all'editor di sostituire base con next. L'editor rifiuta se nel frattempo il testo è cambiato.
     /// done viene chiamata una sola volta, anche in caso di scollegamento o mancata risposta.
     void applyEdit(const std::string& path, const std::string& base, const std::string& next, EditDone done);
-    /// Mostra i suggerimenti nell'editor che ha aperto il file.
-    void publish(const std::string& path, const std::vector<Suggestion>& suggestions);
+    /// Mostra i suggerimenti nell'editor che ha aperto il file; inlined sono quelli accanto al codice.
+    void publish(const std::string& path, const std::vector<Suggestion>& suggestions, const std::vector<InlineText>& inlined = {});
 
 private:
     struct Client { Socket socket; std::string in, out; bool trusted = false, drop = false; std::chrono::steady_clock::time_point since; };
-    struct Buffer { std::int64_t client = 0; std::string rawPath, hash; std::int64_t version = 0; };
+    struct Buffer { std::int64_t client = 0; std::string rawPath, hash; std::int64_t version = 0; std::map<std::int64_t, bool> inlined; };  ///< inlined: suggerimento -> modifica completa
     struct PendingEdit { std::int64_t client = 0; EditDone done; std::chrono::steady_clock::time_point deadline; };
     void run(std::stop_token st);
     void handle(std::int64_t id, Client& c, const std::string& line);

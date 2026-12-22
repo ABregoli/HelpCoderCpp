@@ -41,11 +41,16 @@ test('estensione completa con il programma in esecuzione', { skip: !process.env.
   let lines, version = 1;
   const doc = {
     uri: { fsPath: file, scheme: 'file' }, languageId: 'cpp', getText: () => lines.join('\n'), get version() { return version; }, get lineCount() { return lines.length; },
-    lineAt: (i) => ({ firstNonWhitespaceCharacterIndex: lines[i].search(/\S|$/), range: { end: { character: lines[i].length } } }), validateRange: (r) => r,
+    lineAt: (i) => ({ firstNonWhitespaceCharacterIndex: lines[i].search(/\S|$/), range: { end: { line: i, character: lines[i].length } } }), validateRange: (r) => r,
   };
   const shown = new Map();
   class Range { constructor(a, b, c, d) { Object.assign(this, { a, b, c, d }); } }
+  const context_ = {};
+  let ghosts = [];
+  const editor = { document: doc, selection: { active: { line: 3 } }, setDecorations: (_, o) => { ghosts = o; } };
   const vscode = {
+    DecorationRangeBehavior: { ClosedClosed: 1 }, ThemeColor: class { constructor(id) { this.id = id; } },
+    MarkdownString: class { constructor() { this.value = ''; } appendText(t) { this.value += t; } appendMarkdown(t) { this.value += t; } },
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 }, StatusBarAlignment: { Right: 2 }, version: 'prova', Range,
     Diagnostic: class { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } },
     WorkspaceEdit: class { replace(u, r, t) { this.e = [r, t]; } }, Uri: { file: (p) => ({ fsPath: p }) },
@@ -54,8 +59,8 @@ test('estensione completa con il programma in esecuzione', { skip: !process.env.
       textDocuments: [doc], getConfiguration: () => ({ get: (k) => (k === 'showDiagnostics' ? true : '') }), onDidOpenTextDocument: on('open'), onDidChangeTextDocument: on('change'), onDidCloseTextDocument: on('close'),
       applyEdit: async ({ e: [r, t] }) => { lines = (lines.slice(0, r.a).map((l) => l + '\n').join('') + t + lines.slice(r.c).join('\n')).split('\n'); version++; return true; },
     },
-    window: { visibleTextEditors: [], createStatusBarItem: () => ({ show() {}, dispose() {} }), onDidChangeTextEditorSelection: on('sel'), onDidChangeActiveTextEditor: on('active'), showInformationMessage() {} },
-    commands: { registerCommand: (n, f) => { handlers[n] = f; return { dispose() {} }; } },
+    window: { visibleTextEditors: [editor], activeTextEditor: editor, createTextEditorDecorationType: () => ({ dispose() {} }), onDidChangeVisibleTextEditors: on('visible'), createStatusBarItem: () => ({ show() {}, dispose() {} }), onDidChangeTextEditorSelection: on('sel'), onDidChangeActiveTextEditor: on('active'), showInformationMessage() {} },
+    commands: { executeCommand: (_, k, v) => { context_[k] = v; }, registerCommand: (n, f) => { handlers[n] = f; return { dispose() {} }; } },
   };
   const load = Module._load;
   Module._load = (n, ...a) => (n === 'vscode' ? vscode : load(n, ...a));
@@ -66,10 +71,19 @@ test('estensione completa con il programma in esecuzione', { skip: !process.env.
   // Testo mai salvato su disco.
   lines.splice(3, 0, '    delete p;');
   version++;
-  handlers.change({ document: doc, contentChanges: [1] });
+  handlers.change({ document: doc, contentChanges: [{ range: { start: { line: 3 }, end: { line: 3 } }, text: '    delete p;\n' }] });
   const found = await until(() => (shown.get(file) || []).find((x) => x.code === 'delete-mismatch'));
   assert.equal(found.range.a, 3);
   assert.equal(found.severity, 0);
+  // Testo semitrasparente sulla stessa riga: il documento cambia solo dopo il comando.
+  const ghost = await until(() => ghosts.find((g) => g.renderOptions.after.contentText === '→ delete[] p;'));
+  assert.equal(ghost.range.a, 3);
+  assert.equal(ghost.renderOptions.after.color.id, 'editorGhostText.foreground');
+  assert.match(ghost.hoverMessage.value, /helpcoder\.accept/);
+  assert.equal(context_['helpcoder.onSuggestion'], true);
+  assert.equal(lines[3], '    delete p;');
+  handlers['helpcoder.accept']();
+  await until(() => lines[3] === '    delete[] p;');
   handlers.close(doc);
   context.subscriptions.forEach((s) => s.dispose());
 });

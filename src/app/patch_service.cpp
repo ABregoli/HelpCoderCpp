@@ -103,6 +103,17 @@ void PatchService::applyApproved() {
         core_.events.onPatchOutcome({problems.empty(), text + problems, count()});
     });
 }
+void PatchService::applyAccepted(const Suggestion& s) {
+    queue_.submit(Priority::Critical, {}, [this, s](std::stop_token) {
+        const auto project = core_.project();
+        const auto now = monitor_.current(s.filePath);
+        const auto next = now ? patch::propose(now->text, s) : std::nullopt;
+        std::string message = "Il codice è cambiato dopo l'analisi: la modifica non è più applicabile.";
+        const bool ok = project && next && applyOne(project, {s, {s.id, s.filePath, now->text, *next}}, message);
+        if (ok) discard(s.id);
+        core_.events.onPatchOutcome({ok, ok ? "Modifica accettata dall'editor: " + s.title : s.title + ": " + message, count()});
+    });
+}
 void PatchService::rollback(std::int64_t change) {
     queue_.submit(Priority::Critical, {}, [this, change](std::stop_token) {
         const auto project = core_.project();

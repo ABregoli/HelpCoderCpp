@@ -86,7 +86,7 @@ struct SettingsWindow::Fields {
     std::size_t shown = 0;
     Fl_Value_Slider* temperature;
     Fl_Spinner *context, *maxTokens, *timeout, *debounce, *typing, *poll, *port, *monitor, *sideWidth, *bottomHeight;
-    Fl_Check_Button *ai, *whileTyping, *onPause, *onFunction, *predictive, *tidy, *learning, *remember, *network, *editor, *onTop, *toTray;
+    Fl_Check_Button *ai, *whileTyping, *onPause, *onFunction, *predictive, *tidy, *learning, *remember, *network, *editor, *inlined, *onTop, *toTray;
     std::array<Fl_Check_Button*, kCategoryCount> categories;
     std::map<std::string, std::string> urls;
 };
@@ -187,6 +187,7 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
         p.skip(20);
         f.network = p.check("Consenti i collegamenti locali", "Disattivato: il programma non apre alcun collegamento, nemmeno verso questo computer");
         f.editor = p.check("Accetta il collegamento degli editor");
+        f.inlined = p.check("Mostra i suggerimenti nel codice, in trasparenza", "Negli editor collegati, a fine riga. Il file cambia solo se accetti");
         f.port = p.add<Fl_Spinner>("Porta per gli editor", nullptr, 140); range(f.port, 1024, 65535, 1);
         f.log = p.add<Fl_Choice>("Livello del log");
         options(f.log, {"trace", "debug", "info", "warning", "error", "critical"});
@@ -262,6 +263,7 @@ void SettingsWindow::load(const Settings& s) {
     f.learningExcluded->value(util::join(s.learningExcludedProjects, "; ").c_str());
     f.network->value(s.networkEnabled);
     f.editor->value(s.editorServerEnabled);
+    f.inlined->value(s.inlineSuggestions);
     f.port->value(s.editorPort);
     f.log->value(std::max(0, f.log->find_index(s.logLevel.c_str())));
     f.theme->value(s.window.theme == "light" ? 1 : 0);
@@ -308,6 +310,7 @@ Settings SettingsWindow::collect() const {
     s.learningExcludedProjects = util::split(f.learningExcluded->value(), ';');
     s.networkEnabled = f.network->value() != 0;
     s.editorServerEnabled = f.editor->value() != 0;
+    s.inlineSuggestions = f.inlined->value() != 0;
     s.editorPort = static_cast<int>(f.port->value());
     s.logLevel = f.log->text() ? f.log->text() : "info";
     s.window.theme = f.theme->value() == 1 ? "light" : "dark";

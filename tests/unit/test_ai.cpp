@@ -187,7 +187,8 @@ TEST(Protocol, PromptMarksCodeAsData) {
 TEST(LocalHttp, RefusedConnectionsAlwaysReturn) {
     // Il rifiuto può arrivare prima che parta il thread di controllo: in passato la richiesta restava bloccata.
     const LocalHttp http("http://127.0.0.1:" + std::to_string(freeLocalPort()), 5);
-    for (int i = 0; i < 2000; ++i) {
+    // Windows impiega circa due secondi per ogni rifiuto: conta il tempo, non il numero di prove.
+    for (const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(1); std::chrono::steady_clock::now() < end;) {
         try { http.get("/", {}); FAIL(); } catch (const AiError& e) { ASSERT_EQ(e.kind, AiError::Kind::Unreachable); }
     }
 }

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Id="HelpCoder.VisualStudio.7f5b0a5e" Version="1.0.0" Language="en-US" Publisher="HelpCoderCpp" />
+    <Identity Id="HelpCoder.VisualStudio.7f5b0a5e" Version="1.1.0" Language="en-US" Publisher="HelpCoderCpp" />
     <DisplayName>HelpCoderCpp</DisplayName>
-    <Description xml:space="preserve">Trasmette all'assistente locale HelpCoderCpp il codice non salvato e la posizione del cursore.</Description>
+    <Description xml:space="preserve">Trasmette all'assistente locale HelpCoderCpp il codice non salvato e la posizione del cursore, e mostra i suggerimenti accanto al codice.</Description>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,18.0)"><ProductArchitecture>amd64</ProductArchitecture></InstallationTarget>

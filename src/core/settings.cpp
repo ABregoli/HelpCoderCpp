@@ -125,6 +125,7 @@ Settings SettingsStore::load() {
         get(n, "enabled", s.networkEnabled);
         get(n, "editorServer", s.editorServerEnabled);
         get(n, "editorPort", s.editorPort);
+        get(n, "inlineSuggestions", s.inlineSuggestions);
     }
     get(j, "logLevel", s.logLevel);
     if (const auto w = j.value("window", json::object()); w.is_object()) {
@@ -171,7 +172,7 @@ void SettingsStore::save(const Settings& s) const {
                       {"clangTidyPath", s.clangTidyPath}, {"clangTidyChecks", s.clangTidyChecks}, {"verbosity", s.verbosity},
                       {"categories", cats}, {"excludedDirs", s.excludedDirs}, {"excludedFiles", s.excludedFiles}, {"language", s.language}}},
         {"learning", {{"enabled", s.learningEnabled}, {"rememberPreferences", s.rememberPreferences}, {"excludedProjects", s.learningExcludedProjects}}},
-        {"network", {{"enabled", s.networkEnabled}, {"editorServer", s.editorServerEnabled}, {"editorPort", s.editorPort}}},
+        {"network", {{"enabled", s.networkEnabled}, {"editorServer", s.editorServerEnabled}, {"editorPort", s.editorPort}, {"inlineSuggestions", s.inlineSuggestions}}},
         {"logLevel", s.logLevel},
         {"window", {{"x", w.x}, {"y", w.y}, {"w", w.w}, {"h", w.h}, {"monitor", w.monitor},
                     {"mode", kModes[static_cast<std::size_t>(w.mode)]}, {"dock", kDocks[static_cast<std::size_t>(w.dock)]},

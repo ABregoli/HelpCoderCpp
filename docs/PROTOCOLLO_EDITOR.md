@@ -26,6 +26,9 @@ e riceve `{"type":"welcome","protocol":1,"project":"C:/progetto"}`. Con un token
 | `cursor` | `path`, `cursorLine` | Il cursore si è spostato. |
 | `close` | `path` | Documento chiuso: torna a valere il file su disco. |
 | `analyze` | `path` | L'utente chiede l'analisi. |
+| `accept` | `path`, `id`, `version` | L'utente accetta un testo mostrato accanto al codice. |
+| `review` | `path`, `id` | L'utente chiede il confronto di un suggerimento. |
+| `dismiss` | `path`, `id` | L'utente rifiuta un suggerimento. |
 | `editResult` | `id`, `ok`, `error` | Risposta ad `applyEdit`. |
 | `ping` | | Risponde `pong`. |
 
@@ -41,7 +44,15 @@ e riceve `{"type":"welcome","protocol":1,"project":"C:/progetto"}`. Con un token
 
 `severity`: `info`, `improvement`, `warning`, `error`, `critical`.
 
-`applyEdit` arriva solo dopo l'approvazione dell'utente nella dashboard:
+Lo stesso messaggio contiene `inline`, i testi da mostrare semitrasparenti a fine riga, al più uno per riga. È vuoto se l'opzione è disattivata nelle impostazioni:
+
+```json
+"inline":[{"id":7,"line":12,"text":"→ delete[] p;","severity":"error","complete":true}]
+```
+
+Con `complete` vero `text` mostra tutta la modifica, che riguarda una sola riga: l'editor può offrire "Accetta" e inviare `accept` con la versione del documento che l'utente sta vedendo. Il programma risponde con `applyEdit`. Con `complete` falso `text` è solo il titolo: l'editor offre il confronto e invia `review`. I testi non fanno mai parte del documento e spariscono quando la riga cambia.
+
+`applyEdit` arriva solo dopo l'approvazione dell'utente, nella dashboard o con `accept`:
 
 ```json
 {"type":"applyEdit","id":3,"path":"…","version":41,"startLine":11,"endLine":12,"text":"    delete[] p;\n"}

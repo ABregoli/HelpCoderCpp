@@ -20,7 +20,12 @@ AppController::AppController(AppPaths paths, IAppEvents& events, ai::BackendFact
                 [this](const std::string& p, int line) { monitor_.setCursor(p, line); },
                 [this](const std::string& p) { onEditorAnalyze(p); },
                 [this](int n) { core_.status([n](AppStatus& s) { s.editors = n; }); },
-                [this] { const auto p = core_.project(); return p ? p->root : std::string{}; }}),
+                [this] { const auto p = core_.project(); return p ? p->root : std::string{}; },
+                [this](std::int64_t id, integration::InlineAction a) {
+                    if (a == integration::InlineAction::Dismiss) reject(id);
+                    else if (a == integration::InlineAction::Review) requestPatch(id);
+                    else withSuggestion(id, [this](const Suggestion& s) { patches_.applyAccepted(s); });
+                }}),
       monitor_({[this](ChangeEvent e) { onChanged(std::move(e)); },
                 [this](const std::string& p) {
                     analysis_.onRemoved(p);
@@ -119,7 +124,7 @@ void AppController::publish(const std::string& path) {
     const auto s = core_.settings();
     const auto v = board_.visible(path, s, core_.learningActive() && s.rememberPreferences ? &preferences_ : nullptr);
     core_.events.onSuggestions(path, v);
-    editors_.publish(path, v);
+    editors_.publish(path, v, s.inlineSuggestions ? integration::inlineTexts(v, s.language) : std::vector<integration::InlineText>{});
 }
 void AppController::publishAll() { for (const auto& f : board_.files()) publish(f); }
 void AppController::recordFeedback(FeedbackKind k, const Suggestion& s, const std::string& finalCode) {

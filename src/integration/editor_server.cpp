@@ -74,14 +74,20 @@ void EditorServer::applyEdit(const std::string& path, const std::string& base, c
     }
     done(false, "il testo nell'editor è cambiato");
 }
-void EditorServer::publish(const std::string& path, const std::vector<Suggestion>& v) {
+void EditorServer::publish(const std::string& path, const std::vector<Suggestion>& v, const std::vector<InlineText>& inlined) {
     std::lock_guard lock(mutex_);
     const auto b = buffers_.find(path);
     if (b == buffers_.end()) return;
     json items = json::array();
     for (const auto& s : v) items.push_back({{"id", s.id}, {"line", s.line}, {"endLine", s.endLine}, {"severity", toString(s.severity)}, {"category", toString(s.category)},
                                              {"title", s.title}, {"description", s.description}, {"rule", s.ruleId}, {"hasPatch", s.hasPatch()}});
-    clients_.at(b->second.client).out += wire({{"type", "suggestions"}, {"path", b->second.rawPath}, {"items", std::move(items)}});
+    json texts = json::array();
+    b->second.inlined.clear();
+    for (const auto& t : inlined) {
+        texts.push_back({{"id", t.id}, {"line", t.line}, {"text", t.text}, {"severity", toString(t.severity)}, {"complete", t.complete}});
+        b->second.inlined[t.id] = t.complete;
+    }
+    clients_.at(b->second.client).out += wire({{"type", "suggestions"}, {"path", b->second.rawPath}, {"items", std::move(items)}, {"inline", std::move(texts)}});
 }
 void EditorServer::finishEdits(const std::function<bool(const PendingEdit&)>& which, const std::string& error) {
     std::vector<EditDone> done;
@@ -143,11 +149,25 @@ void EditorServer::handle(std::int64_t id, Client& c, const std::string& line) {
         if (it == j.end() || !it->is_string()) return;
         auto text = it->get<std::string>();
         const auto version = integer(j, "version");
-        { std::lock_guard lock(mutex_); buffers_[path] = {id, raw, util::sha256(text), version}; }
+        { std::lock_guard lock(mutex_); auto& b = buffers_[path]; b.client = id; b.rawPath = raw; b.hash = util::sha256(text); b.version = version; }
         cb_.buffer(path, std::move(text), version, cursor);
     } else if (type == "cursor") cb_.cursor(path, cursor);
     else if (type == "analyze") cb_.analyze(path);
-    else if (type == "close") {
+    else if (type == "accept" || type == "review" || type == "dismiss") {
+        auto action = type == "accept" ? InlineAction::Apply : type == "review" ? InlineAction::Review : InlineAction::Dismiss;
+        const auto suggestion = integer(j, "id");
+        {
+            // Valgono solo i suggerimenti che questo editor sta mostrando, e si accetta solo il testo visto dall'utente.
+            std::lock_guard lock(mutex_);
+            const auto it = buffers_.find(path);
+            if (it == buffers_.end() || it->second.client != id) return;
+            const auto t = it->second.inlined.find(suggestion);
+            if (t == it->second.inlined.end()) return;
+            if (action == InlineAction::Apply && !t->second) action = InlineAction::Review;
+            if (action == InlineAction::Apply && integer(j, "version") != it->second.version) return;
+        }
+        if (cb_.act) cb_.act(suggestion, action);
+    } else if (type == "close") {
         { std::lock_guard lock(mutex_); const auto it = buffers_.find(path); if (it == buffers_.end() || it->second.client != id) return; buffers_.erase(it); }
         cb_.closed(path);
     }
