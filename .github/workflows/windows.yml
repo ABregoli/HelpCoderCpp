@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Configura (Visual Studio 2022, x64)
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
       - name: Compila
@@ -27,9 +29,17 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure --timeout 180 -j 2
       # Anche con un test fallito: un solo giro mostra tutti i problemi.
       - name: aggiorna.bat dai sorgenti presenti
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.ref != 'refs/heads/main' }}
         shell: cmd
         run: aggiorna.bat /locale /silenzioso
+      # Sul ramo principale si parte dalla versione precedente: deve scaricare e installare quella nuova.
+      - name: aggiorna.bat da GitHub
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        shell: cmd
+        run: |
+          git reset --hard HEAD~1 || exit /b 1
+          call aggiorna.bat /silenzioso || exit /b 1
+          for /f %%H in ('git rev-parse HEAD') do if not "%%H"=="%GITHUB_SHA%" exit /b 1
       - name: Programma installato
         if: ${{ !cancelled() }}
         shell: pwsh
