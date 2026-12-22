@@ -274,7 +274,7 @@ TEST_F(EditorTest, AnalyzesUnsavedTextAndEditsTheBuffer) {
     connect();
     buffer(kCode, 3, 12);
     ASSERT_TRUE(waitFor("delete-mismatch"));
-    EXPECT_EQ(ui.status.editors, 1);
+    EXPECT_TRUE(ui.eventually([&] { return ui.status.editors == 1; }));
     json items;
     ASSERT_TRUE(test::waitFor([&] { items = read("suggestions")["items"]; return !items.empty(); }));
     const auto id = ui.find(file, "delete-mismatch")->id;
