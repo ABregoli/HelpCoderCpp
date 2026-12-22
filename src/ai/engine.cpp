@@ -1,0 +1,100 @@
+#include "ai/engine.h"
+
+#include <algorithm>
+
+#include "utils/logging.h"
+#include "utils/string_util.h"
+
+namespace hc::ai {
+
+ModelTier ModelRouter::choose(AiTask task, const Workload& w) noexcept {
+    const bool complex = w.complexity > 15 || w.lines > 250;
+    const bool veryComplex = w.complexity > 30 || w.lines > 700;
+    switch (task) {
+        case AiTask::QuickReview: return complex ? ModelTier::Medium : ModelTier::Fast;
+        case AiTask::BugReview: return veryComplex ? ModelTier::Advanced : ModelTier::Medium;
+        case AiTask::Explain: return complex ? ModelTier::Advanced : ModelTier::Medium;
+        case AiTask::DeepReview:
+        case AiTask::Refactor: break;
+    }
+    return ModelTier::Advanced;
+}
+std::vector<std::string> ModelRouter::candidates(const ModelSettings& m, ModelTier tier) {
+    std::vector<ModelTier> order{tier};
+    for (int t = static_cast<int>(tier) - 1; t >= 0; --t) order.push_back(static_cast<ModelTier>(t));
+    for (int t = static_cast<int>(tier) + 1; t <= static_cast<int>(ModelTier::Advanced); ++t) order.push_back(static_cast<ModelTier>(t));
+    std::vector<std::string> out;
+    for (const auto t : order) if (const auto& n = m.model(t); !n.empty() && std::find(out.begin(), out.end(), n) == out.end()) out.push_back(n);
+    return out;
+}
+
+AiEngine::AiEngine(BackendFactory f) : factory_(std::move(f)) {}
+
+void AiEngine::configure(const ModelSettings& m, bool enabled) {
+    State s;
+    s.models = m;
+    s.enabled = enabled;
+    if (enabled) {
+        try { s.backend = factory_.create(m.backend, {m.url(), m.timeoutSeconds}); }
+        catch (const AiError& e) { s.error = e.what(); log::get()->error("[AI] {}", e.what()); }
+    }
+    std::lock_guard lock(mutex_);
+    state_ = std::move(s);
+}
+AiEngine::State AiEngine::state() const { std::lock_guard lock(mutex_); return state_; }
+bool AiEngine::enabled() const { return state().enabled; }
+ModelSettings AiEngine::models() const { return state().models; }
+std::string AiEngine::embeddingModel() const { const auto s = state(); return s.enabled && s.backend ? s.models.embedding : std::string{}; }
+
+EngineHealth AiEngine::health(std::stop_token st) const {
+    const auto s = state();
+    if (!s.enabled) return {false, {}, "Motore AI disattivato"};
+    if (!s.backend) return {false, {}, s.error};
+    try { return {true, s.backend->listModels(st), ""}; }
+    catch (const std::exception& e) { return {false, {}, e.what()}; }
+}
+ChatResult AiEngine::ask(const State& s, ModelTier tier, ChatRequest req, const std::function<void(const std::string&)>& onChunk, std::stop_token st, std::string& used) const {
+    if (!s.enabled) throw AiError(AiError::Kind::Blocked, "Il motore AI è disattivato nelle impostazioni");
+    if (!s.backend) throw AiError(AiError::Kind::Blocked, s.error);
+    const auto names = ModelRouter::candidates(s.models, tier);
+    if (names.empty()) throw AiError(AiError::Kind::ModelMissing, "Nessun modello configurato");
+    req.temperature = s.models.temperature;
+    req.contextSize = s.models.contextSize;
+    req.maxTokens = s.models.maxOutputTokens;
+    for (std::size_t i = 0;; ++i) {
+        req.model = used = names[i];
+        try { return s.backend->chat(req, onChunk, st); }
+        catch (const AiError& e) {
+            // Un modello mancante non blocca l'analisi se ne esiste un altro. Nessun download automatico.
+            if (e.kind != AiError::Kind::ModelMissing || i + 1 == names.size()) throw;
+            log::get()->warn("[AI] {} non disponibile, provo {}", names[i], names[i + 1]);
+        }
+    }
+}
+ReviewResult AiEngine::review(const ReviewRequest& r, std::stop_token st) const {
+    const auto s = state();
+    ChatRequest req;
+    req.messages = protocol::reviewPrompt(r);
+    req.jsonSchema = protocol::reviewSchema(r.categories);
+    ReviewResult out;
+    const auto answer = ask(s, ModelRouter::choose(r.task, r.workload), std::move(req), {}, st, out.model);
+    log::get()->debug("[AI] {}: {} token letti, {} generati{}", out.model, answer.promptTokens, answer.outputTokens, answer.truncated ? ", troncata" : "");
+    log::get()->trace("[AI] risposta: {}", answer.text);
+    out.suggestions = protocol::parseReview(answer.text, r, &out.discarded);
+    return out;
+}
+std::string AiEngine::explain(const ExplainRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const {
+    const auto s = state();
+    ChatRequest req;
+    req.messages = protocol::explainPrompt(r);
+    std::string used;
+    const int lines = static_cast<int>(std::count(r.code.begin(), r.code.end(), '\n'));
+    ask(s, ModelRouter::choose(AiTask::Explain, {1, lines, 0}), std::move(req), onChunk, st, used);
+    return used;
+}
+std::vector<std::vector<float>> AiEngine::embed(const std::vector<std::string>& texts, std::stop_token st) const {
+    const auto s = state();
+    if (!s.enabled || !s.backend || s.models.embedding.empty() || texts.empty()) return {};
+    return s.backend->embed(s.models.embedding, texts, st);
+}
+} // namespace hc::ai

@@ -1,0 +1,59 @@
+#pragma once
+/// @file backend.h
+/// Interfaccia astratta dei motori AI locali e registro delle implementazioni.
+#include <functional>
+#include <map>
+#include <memory>
+#include <stdexcept>
+#include <stop_token>
+#include <string>
+#include <vector>
+
+namespace hc::ai {
+
+/// Errore di comunicazione con il modello, già formulato per l'utente.
+class AiError : public std::runtime_error {
+public:
+    enum class Kind { Blocked, Unreachable, ModelMissing, BadResponse, Timeout, Cancelled };
+    AiError(Kind k, const std::string& what) : std::runtime_error(what), kind(k) {}
+    Kind kind;
+};
+
+struct Message { std::string role, content; };  ///< role: system, user, assistant
+struct ChatRequest {
+    std::string model;
+    std::vector<Message> messages;
+    double temperature = 0.2;
+    int contextSize = 8192;
+    int maxTokens = 2048;
+    std::string jsonSchema;  ///< se presente, la risposta deve rispettarlo
+};
+struct ChatResult { std::string text; int promptTokens = 0, outputTokens = 0; bool truncated = false; };
+
+/// Backend AI. Le chiamate sono bloccanti e vanno eseguite sull'AI Worker (o sul Context Thread per embed).
+/// La richiesta di stop chiude il collegamento e produce AiError::Cancelled.
+class IAiBackend {
+public:
+    virtual ~IAiBackend() = default;
+    [[nodiscard]] virtual std::string name() const = 0;
+    [[nodiscard]] virtual std::vector<std::string> listModels(std::stop_token st) = 0;
+    /// onChunk riceve il testo man mano che arriva; può essere vuota.
+    virtual ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) = 0;
+    /// Un vettore per ogni testo.
+    virtual std::vector<std::vector<float>> embed(const std::string& model, const std::vector<std::string>& texts, std::stop_token st) = 0;
+};
+
+/// Crea i backend per nome. Per aggiungerne uno basta registrarne la funzione di creazione.
+class BackendFactory {
+public:
+    struct Endpoint { std::string url; int timeoutSeconds = 180; };
+    using Creator = std::function<std::unique_ptr<IAiBackend>(const Endpoint&)>;
+    /// Contiene già "ollama" e "llamacpp".
+    BackendFactory();
+    void add(const std::string& name, Creator c) { creators_[name] = std::move(c); }
+    /// Lancia AiError se il nome è sconosciuto o l'indirizzo non è locale.
+    [[nodiscard]] std::unique_ptr<IAiBackend> create(const std::string& name, const Endpoint& e) const;
+private:
+    std::map<std::string, Creator> creators_;
+};
+} // namespace hc::ai

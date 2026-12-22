@@ -1,0 +1,58 @@
+// Prova con un modello vero. Si attiva con HC_LIVE_OLLAMA o HC_LIVE_LLAMACPP = indirizzo del server
+// e HC_LIVE_MODEL = nome del modello; senza queste variabili viene saltata.
+#include <gtest/gtest.h>
+
+#include <cstdlib>
+
+#include "ai/engine.h"
+#include "utils/logging.h"
+using namespace hc;
+using namespace hc::ai;
+
+static std::string env(const char* n) {
+#ifdef _WIN32
+    char* v = nullptr; std::size_t len = 0;
+    if (_dupenv_s(&v, &len, n) || !v) return {};
+    std::string s(v); free(v); return s;
+#else
+    const char* v = std::getenv(n); return v ? v : "";
+#endif
+}
+struct Live : testing::TestWithParam<const char*> {
+    AiEngine engine;
+    void SetUp() override {
+        const std::string backend = GetParam();
+        const auto url = env(backend == "ollama" ? "HC_LIVE_OLLAMA" : "HC_LIVE_LLAMACPP");
+        if (url.empty()) GTEST_SKIP() << "server non indicato";
+        ModelSettings m;
+        m.backend = backend; m.urls[backend] = url;
+        m.fast = m.medium = m.advanced = env("HC_LIVE_MODEL");
+        m.contextSize = 4096; m.maxOutputTokens = 700; m.timeoutSeconds = 170;
+        log::setLevel("trace");
+        engine.configure(m, true);
+    }
+};
+TEST_P(Live, ReviewsRealCode) {
+    ASSERT_TRUE(engine.health().reachable) << engine.health().error;
+    ReviewRequest r;
+    r.snapshot = makeSnapshot("/p/buffer.cpp", "#include <cstring>\nchar* copyName(const char* name) {\n    char* out = new char[strlen(name)];\n    strcpy(out, name);\n    return out;\n}\n\nint average(int total, int count) {\n    return total / count;\n}\n");
+    r.lastLine = 10;
+    for (int i = 0; i < kCategoryCount; ++i) r.categories.push_back(static_cast<Category>(i));
+    const auto out = engine.review(r, {});
+    for (const auto& s : out.suggestions) std::cout << "[" << toString(s.severity) << "] " << s.line << "-" << s.endLine << " " << s.title << "\n  " << s.description << "\n  patch: " << s.alternativeCode << "\n";
+    EXPECT_FALSE(out.suggestions.empty());
+    for (const auto& s : out.suggestions) { EXPECT_GE(s.line, 1); EXPECT_LE(s.endLine, 10); EXPECT_FALSE(s.affectedCode.empty()); }
+}
+TEST_P(Live, ExplainsAndCanBeCancelled) {
+    ExplainRequest e;
+    e.suggestion.title = "Divisione per zero";
+    e.suggestion.description = "count può valere zero.";
+    e.code = "int average(int total, int count) { return total / count; }";
+    std::stop_source stop;
+    std::string text;
+    try { engine.explain(e, [&](const std::string& c) { text += c; if (text.size() > 60) stop.request_stop(); }, stop.get_token()); }
+    catch (const AiError& x) { EXPECT_EQ(x.kind, AiError::Kind::Cancelled) << x.what(); }
+    EXPECT_GT(text.size(), 60u);
+    std::cout << text << "\n";
+}
+INSTANTIATE_TEST_SUITE_P(Backends, Live, testing::Values("ollama", "llamacpp"), [](const auto& i) { return std::string(i.param); });

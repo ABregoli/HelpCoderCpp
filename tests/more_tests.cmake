@@ -1,3 +1,6 @@
 hc_test(test_dashboard integration hc_ui)
 hc_test(test_monitoring unit hc_monitoring)
 hc_test(test_parser unit hc_analyzer)
+hc_test(test_ai unit hc_ai hc_httplib nlohmann_json::nlohmann_json)
+hc_test(test_ai_live integration hc_ai)
+hc_test(test_rules unit hc_analyzer)
