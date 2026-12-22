@@ -1,0 +1,17 @@
+{
+  "backend": "ollama",
+  "contextSize": 8192,
+  "maxOutputTokens": 2048,
+  "models": {
+    "advanced": "qwen2.5-coder:14b",
+    "embedding": "",
+    "fast": "qwen2.5-coder:1.5b",
+    "medium": "qwen2.5-coder:7b"
+  },
+  "temperature": 0.2,
+  "timeoutSeconds": 180,
+  "urls": {
+    "llamacpp": "http://127.0.0.1:8080",
+    "ollama": "http://127.0.0.1:11434"
+  }
+}

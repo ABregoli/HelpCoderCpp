@@ -1,0 +1,69 @@
+{
+  "analysis": {
+    "ai": true,
+    "categories": {
+      "architecture": true,
+      "bug": true,
+      "concurrency": true,
+      "consistency": true,
+      "convention": true,
+      "memory": true,
+      "optimization": true,
+      "performance": true,
+      "redundancy": true,
+      "security": true,
+      "syntax": true
+    },
+    "clangTidy": true,
+    "clangTidyChecks": "-*,clang-diagnostic-*,clang-analyzer-*,bugprone-*,concurrency-*,performance-*",
+    "clangTidyPath": "clang-tidy",
+    "debounceMs": 900,
+    "depth": "standard",
+    "excludedDirs": [
+      "build*",
+      "out",
+      ".git",
+      ".vs",
+      "third_party",
+      "external",
+      "node_modules",
+      "_deps",
+      "cmake-build-*"
+    ],
+    "excludedFiles": [],
+    "language": "it",
+    "onFunctionClosed": true,
+    "onPause": true,
+    "pollIntervalMs": 700,
+    "predictive": true,
+    "typingIntervalMs": 2500,
+    "verbosity": 1,
+    "whileTyping": true
+  },
+  "lastProject": "",
+  "learning": {
+    "enabled": true,
+    "excludedProjects": [],
+    "rememberPreferences": true
+  },
+  "logLevel": "info",
+  "network": {
+    "editorPort": 47831,
+    "editorServer": true,
+    "enabled": true
+  },
+  "window": {
+    "alwaysOnTop": false,
+    "bottomHeight": 210,
+    "closeToTray": true,
+    "dock": "none",
+    "h": 800,
+    "mode": "full",
+    "monitor": 0,
+    "sideWidth": 460,
+    "theme": "dark",
+    "w": 1240,
+    "x": -1,
+    "y": -1
+  }
+}

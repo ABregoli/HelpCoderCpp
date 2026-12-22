@@ -12,3 +12,22 @@ hc_module(analyzer DEPS hc_core hc_treesitter PRIVATE_DEPS nlohmann_json::nlohma
 hc_module(ai DEPS hc_core PRIVATE_DEPS hc_httplib nlohmann_json::nlohmann_json)
 hc_module(context DEPS hc_analyzer hc_monitoring hc_database)
 hc_module(learning DEPS hc_database hc_patch PRIVATE_DEPS nlohmann_json::nlohmann_json)
+hc_module(integration DEPS hc_core PRIVATE_DEPS nlohmann_json::nlohmann_json)
+if(WIN32)
+  target_link_libraries(hc_integration PRIVATE ws2_32)
+endif()
+
+hc_module(app DEPS hc_ai hc_context hc_learning hc_patch hc_integration hc_monitoring hc_database)
+
+# Programma: icona, risorse e configurazione iniziale accanto all'eseguibile.
+add_executable(HelpCoderCpp WIN32 src/app/main.cpp $<$<PLATFORM_ID:Windows>:${PROJECT_SOURCE_DIR}/resources/app.rc>)
+target_link_libraries(HelpCoderCpp PRIVATE hc_app hc_ui)
+hc_warnings(HelpCoderCpp)
+if(WIN32)
+  target_link_libraries(HelpCoderCpp PRIVATE shell32)
+endif()
+add_custom_command(TARGET HelpCoderCpp POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/resources $<TARGET_FILE_DIR:HelpCoderCpp>/resources
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/config $<TARGET_FILE_DIR:HelpCoderCpp>/config)
+install(TARGETS HelpCoderCpp RUNTIME DESTINATION .)
+install(DIRECTORY resources config DESTINATION . PATTERN "app.rc" EXCLUDE)

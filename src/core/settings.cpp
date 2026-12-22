@@ -58,7 +58,7 @@ void Settings::clamp() {
     typingIntervalMs = std::clamp(typingIntervalMs, 500, 60000);
     pollIntervalMs = std::clamp(pollIntervalMs, 200, 10000);
     verbosity = std::clamp(verbosity, 0, 2);
-    editorPort = std::clamp(editorPort, 1024, 65535);
+    if (editorPort != 0) editorPort = std::clamp(editorPort, 1024, 65535);  // 0: porta scelta dal sistema
     if (language != "it" && language != "en") language = "it";
     models.temperature = std::clamp(models.temperature, 0.0, 2.0);
     models.contextSize = std::clamp(models.contextSize, 2048, 262144);
