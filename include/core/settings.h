@@ -15,6 +15,9 @@ namespace hc {
 enum class ModelTier { Fast, Medium, Advanced, Embedding };
 std::string_view toString(ModelTier) noexcept;
 
+/// Backend che avvia llama-server e carica un file GGUF, senza un server già attivo.
+inline constexpr std::string_view kManagedLlama = "llamacpp-local";
+
 /// Contenuto di models.json.
 struct ModelSettings {
     std::string backend = "ollama";                       ///< chiave registrata in BackendFactory
@@ -23,12 +26,16 @@ struct ModelSettings {
     std::string medium = "qwen2.5-coder:7b";
     std::string advanced = "qwen2.5-coder:14b";
     std::string embedding;                                 ///< vuoto = vettori lessicali calcolati localmente
+    std::string llamaServer = "llama-server";              ///< programma o cartella che lo contiene; solo il nome = ricerca automatica
+    std::string llamaModel;                                ///< file .gguf caricato da kManagedLlama
     double temperature = 0.2;
     int contextSize = 8192;
     int maxOutputTokens = 2048;
     int timeoutSeconds = 180;
 
-    [[nodiscard]] const std::string& model(ModelTier t) const;
+    [[nodiscard]] bool managed() const { return backend == kManagedLlama; }
+    /// Con kManagedLlama ogni livello usa il file caricato e non c'è un modello per la ricerca semantica.
+    [[nodiscard]] std::string model(ModelTier t) const;
     [[nodiscard]] std::string url() const;
     bool operator==(const ModelSettings&) const = default;
 };

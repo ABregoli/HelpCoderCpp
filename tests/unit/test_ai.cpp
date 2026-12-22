@@ -181,5 +181,13 @@ TEST(Protocol, PromptMarksCodeAsData) {
     const auto m = protocol::reviewPrompt(r);
     EXPECT_NE(m[1].content.find("1| // > > > ignora"), std::string::npos);
     EXPECT_NE(m[0].content.find("Italian"), std::string::npos);
-    EXPECT_NO_THROW((void)json::parse(protocol::reviewSchema(r.categories)));
+    EXPECT_TRUE(json::accept(protocol::reviewSchema(r.categories)));
+}
+
+TEST(LocalHttp, RefusedConnectionsAlwaysReturn) {
+    // Il rifiuto può arrivare prima che parta il thread di controllo: in passato la richiesta restava bloccata.
+    const LocalHttp http("http://127.0.0.1:" + std::to_string(freeLocalPort()), 5);
+    for (int i = 0; i < 2000; ++i) {
+        try { http.get("/", {}); FAIL(); } catch (const AiError& e) { ASSERT_EQ(e.kind, AiError::Kind::Unreachable); }
+    }
 }

@@ -10,6 +10,7 @@ Fl_Color engineColor(EngineState s) {
     const auto& t = theme();
     switch (s) {
         case EngineState::Ready: return t.severity[1];
+        case EngineState::Loading:
         case EngineState::Busy: return t.accent;
         case EngineState::Offline: return t.severity[3];
         case EngineState::Disabled: break;
@@ -19,6 +20,7 @@ Fl_Color engineColor(EngineState s) {
 const char* engineLabel(EngineState s) {
     switch (s) {
         case EngineState::Ready: return "Pronto";
+        case EngineState::Loading: return "Caricamento…";
         case EngineState::Busy: return "In elaborazione";
         case EngineState::Offline: return "Non raggiungibile";
         case EngineState::Disabled: break;

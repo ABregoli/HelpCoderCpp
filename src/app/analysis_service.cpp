@@ -76,17 +76,26 @@ void AnalysisService::checkEngine() {
         return;
     }
     ai_.submit(Priority::Critical, "health", [this](std::stop_token st) {
-        const auto h = engine_.health(st);
         const auto now = engine_.models();
+        if (engine_.needsLoading()) core_.status([&](AppStatus& s) {
+            s.backend = now.backend; s.model = now.model(ModelTier::Medium);
+            s.engine = EngineState::Loading; s.engineDetail = "Caricamento del modello: può richiedere qualche minuto";
+        });
+        const auto h = engine_.health(st);
         if (st.stop_requested()) return;
         core_.status([&](AppStatus& s) {
-            s.backend = now.backend; s.model = now.medium;
+            s.backend = now.backend; s.model = now.model(ModelTier::Medium);
             s.engine = h.reachable && !h.models.empty() ? EngineState::Ready : EngineState::Offline;
             s.engineDetail = !h.reachable ? h.error : h.models.empty() ? "Il server risponde ma non ha modelli installati" : std::to_string(h.models.size()) + " modelli disponibili";
         });
+        if (h.reachable || !now.managed()) return;
+        // Un server esterno può essere spento di proposito; qui invece l'avvio dipende da HelpCoderCpp.
+        { std::lock_guard l(mutex_); engineError_ = h.error; }
+        core_.events.onNotice(Severity::Warning, h.error);
     });
 }
 void AnalysisService::queryModels(const ModelSettings& m) {
+    if (m.managed()) { core_.events.onModels({m.model(ModelTier::Medium)}, {}); return; }
     if (!core_.settings().networkEnabled) { core_.events.onModels({}, "Rete disattivata nelle impostazioni"); return; }
     ai_.submit(Priority::Critical, "models", [this, m](std::stop_token st) {
         ai::AiEngine probe(factory_);
@@ -390,7 +399,7 @@ void AnalysisService::engineFailed(const ai::AiError& e) {
     log::get()->warn("AI: {}", what);
     if (tell) core_.events.onNotice(Severity::Warning, what);
     core_.status([&](AppStatus& s) {
-        const bool offline = e.kind == ai::AiError::Kind::Unreachable || e.kind == ai::AiError::Kind::ModelMissing || e.kind == ai::AiError::Kind::Blocked;
+        const bool offline = e.kind == ai::AiError::Kind::Unreachable || e.kind == ai::AiError::Kind::ModelMissing || e.kind == ai::AiError::Kind::Blocked || e.kind == ai::AiError::Kind::NotStarted;
         s.engine = offline ? EngineState::Offline : EngineState::Ready;
         s.engineDetail = what;
     });

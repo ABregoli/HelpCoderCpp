@@ -10,7 +10,7 @@
 
 namespace hc {
 
-enum class EngineState { Disabled, Offline, Ready, Busy };
+enum class EngineState { Disabled, Offline, Loading, Ready, Busy };
 
 struct AppStatus {
     std::string projectName, projectRoot;
@@ -64,6 +64,20 @@ struct LearningView {
     std::vector<FeedbackRow> recent;
 };
 
+/// Modello che l'utente può scaricare con un comando esplicito.
+struct ModelOffer {
+    std::string id, label, note;
+    std::string source;             ///< pagina di provenienza
+    std::string folder;             ///< cartella di destinazione su questo computer
+    std::uintmax_t bytes = 0;
+};
+struct DownloadStatus {
+    std::string label, message;     ///< message: testo per l'utente
+    std::string path;               ///< file pronto all'uso; vuoto finché non è completo e verificato
+    std::uintmax_t done = 0, total = 0;
+    bool active = false;
+};
+
 /// Notifiche verso la UI. Arrivano da thread di lavoro: l'implementazione le porta sul Main Thread.
 class IAppEvents {
 public:
@@ -78,6 +92,7 @@ public:
     virtual void onExplanation(std::int64_t suggestionId, const std::string& chunk, bool done) = 0;
     virtual void onLearning(const LearningView&) = 0;
     virtual void onModels(const std::vector<std::string>& models, const std::string& error) = 0;
+    virtual void onDownload(const DownloadStatus&) = 0;
     virtual void onNotice(Severity, const std::string& text) = 0;
     /// Il progetto è cambiato: la UI elimina i dati di quello precedente.
     virtual void onProjectOpened(const std::string& root) = 0;
@@ -104,6 +119,12 @@ public:
     virtual void updateSettings(const Settings&) = 0;
     /// Interroga il server indicato senza salvare nulla.
     virtual void queryModels(const ModelSettings&) = 0;
+    /// Avvia il motore AI, o riprova dopo un errore, con le impostazioni salvate.
+    virtual void startEngine() = 0;
+    [[nodiscard]] virtual std::vector<ModelOffer> modelOffers() const = 0;
+    /// Scarica un modello da Internet. Da chiamare solo dopo la conferma dell'utente.
+    virtual void downloadModel(const std::string& id) = 0;
+    virtual void cancelDownload() = 0;
     virtual void refreshLearning() = 0;
     virtual void clearLearning() = 0;
     virtual void resetPreferences() = 0;

@@ -17,7 +17,7 @@ struct Recorder final : IAppEvents {
     std::mutex m;
     AppStatus status; ProjectOverview overview; LearningView learning;
     std::map<std::string, std::vector<Suggestion>> suggestions;
-    std::vector<PatchPreview> previews; std::vector<PatchOutcome> outcomes; std::vector<std::string> notices, models;
+    std::vector<PatchPreview> previews; std::vector<PatchOutcome> outcomes; std::vector<DownloadStatus> downloads; std::vector<std::string> notices, models;
     std::string explanation; bool explained = false; int opened = 0;
     template <class F> void set(F f) { std::lock_guard l(m); f(); }
     void onStatus(const AppStatus& s) override { set([&] { status = s; }); }
@@ -28,6 +28,7 @@ struct Recorder final : IAppEvents {
     void onExplanation(std::int64_t, const std::string& c, bool d) override { set([&] { explanation += c; explained = explained || d; }); }
     void onLearning(const LearningView& v) override { set([&] { learning = v; }); }
     void onModels(const std::vector<std::string>& v, const std::string&) override { set([&] { models = v; }); }
+    void onDownload(const DownloadStatus& s) override { set([&] { downloads.push_back(s); }); }
     void onNotice(Severity, const std::string& t) override { set([&] { notices.push_back(t); }); }
     void onProjectOpened(const std::string&) override { set([&] { ++opened; suggestions.clear(); }); }
     template <class F> bool eventually(F f, int ms = 8000) { return test::waitFor([&] { std::lock_guard l(m); return f(); }, ms); }

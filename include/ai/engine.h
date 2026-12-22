@@ -65,10 +65,12 @@ struct EngineHealth { bool reachable = false; std::vector<std::string> models; s
 class AiEngine {
 public:
     explicit AiEngine(BackendFactory factory = {});
-    /// Con enabled=false nessun collegamento viene aperto.
+    /// Con enabled=false nessun collegamento viene aperto. Il backend resta lo stesso se le sue impostazioni non cambiano,
+    /// così un modello già caricato non viene ricaricato.
     void configure(const ModelSettings& m, bool enabled);
     [[nodiscard]] bool enabled() const;
     [[nodiscard]] EngineHealth health(std::stop_token st = {}) const;
+    [[nodiscard]] bool needsLoading() const;
     ReviewResult review(const ReviewRequest& r, std::stop_token st) const;
     /// Restituisce il modello usato.
     std::string explain(const ExplainRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const;
@@ -77,7 +79,7 @@ public:
     [[nodiscard]] std::string embeddingModel() const;
     [[nodiscard]] ModelSettings models() const;
 private:
-    struct State { ModelSettings models; std::shared_ptr<IAiBackend> backend; std::string error; bool enabled = false; };
+    struct State { ModelSettings models; std::shared_ptr<IAiBackend> backend; BackendFactory::Endpoint endpoint; std::string error; bool enabled = false; };
     [[nodiscard]] State state() const;
     /// Prova i modelli candidati finché uno risulta installato.
     ChatResult ask(const State& s, ModelTier tier, ChatRequest req, const std::function<void(const std::string&)>& onChunk, std::stop_token st, std::string& used) const;

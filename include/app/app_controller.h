@@ -7,6 +7,7 @@
 
 #include "app/analysis_service.h"
 #include "app/app_core.h"
+#include "app/download_service.h"
 #include "app/patch_service.h"
 #include "app/suggestion_board.h"
 #include "integration/editor_server.h"
@@ -33,6 +34,10 @@ public:
     [[nodiscard]] Settings settings() const override { return core_.settings(); }
     void updateSettings(const Settings& s) override;
     void queryModels(const ModelSettings& m) override { analysis_.queryModels(m); }
+    void startEngine() override { analysis_.checkEngine(); }
+    [[nodiscard]] std::vector<ModelOffer> modelOffers() const override { return downloads_.offers(); }
+    void downloadModel(const std::string& id) override { downloads_.start(id); }
+    void cancelDownload() override { downloads_.cancel(); }
     void refreshLearning() override;
     void clearLearning() override;
     void resetPreferences() override;
@@ -64,5 +69,6 @@ private:
     integration::EditorServer editors_;
     CodeMonitor monitor_;
     PatchService patches_;
+    DownloadService downloads_;
 };
 } // namespace hc::app

@@ -16,8 +16,12 @@ std::optional<std::string> readFile(const std::filesystem::path& p, std::uintmax
 void writeFileAtomic(const std::filesystem::path& p, std::string_view data);
 /// true se p è dentro root dopo la risoluzione di "..", link simbolici compresi.
 bool isInside(const std::filesystem::path& root, const std::filesystem::path& p);
+/// Valore di una variabile d'ambiente come percorso.
+std::optional<std::filesystem::path> environmentPath(const char* name);
 /// Cartella dati dell'utente: %APPDATA%/HelpCoderCpp, ~/.config/HelpCoderCpp oppure $HELPCODER_HOME.
 std::filesystem::path userDataDir();
+/// Cartella dei modelli scaricati: %LOCALAPPDATA%/HelpCoderCpp/models, così i file grandi non seguono il profilo mobile.
+std::filesystem::path modelsDir();
 std::filesystem::path executableDir();
 /// Estensione C o C++ riconosciuta.
 bool isCppFile(const std::filesystem::path& p);

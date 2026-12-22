@@ -1,15 +1,20 @@
 #include "ui/settings_window.h"
 
+#include <algorithm>
 #include <array>
+#include <cstdio>
+#include <cstring>
 
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Input.H>
 #include <FL/Fl_Input_Choice.H>
+#include <FL/Fl_Native_File_Chooser.H>
 #include <FL/Fl_Spinner.H>
 #include <FL/Fl_Tabs.H>
 #include <FL/Fl_Value_Slider.H>
+#include <FL/fl_ask.H>
 
 #include "ui/widgets.h"
 #include "utils/string_util.h"
@@ -34,6 +39,7 @@ public:
         style(b, tip);
         return b;
     }
+    void back(int y) { y_ = y; }
     void skip(int h) { y_ += h; }
     [[nodiscard]] int y() const { return y_; }
 private:
@@ -47,7 +53,22 @@ private:
 };
 void range(Fl_Spinner* s, double lo, double hi, double step) { s->range(lo, hi); s->step(step); }
 void options(Fl_Choice* c, std::initializer_list<const char*> items) { for (const auto* i : items) c->add(i); c->value(0); }
-constexpr std::array<const char*, 2> kBackends{"ollama", "llamacpp"};
+constexpr std::array<const char*, 3> kBackends{"ollama", "llamacpp-local", "llamacpp"};
+constexpr std::size_t kLocalLlama = 1;
+Fl_Box* note(int x, int y, int w, int h = 28) {
+    auto* b = new Fl_Box(x, y, w, h);
+    b->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
+    b->labelsize(theme().smallSize);
+    b->labelcolor(theme().text);
+    return b;
+}
+void setNote(Fl_Box* b, const std::string& text) { b->copy_label(text.c_str()); b->copy_tooltip(text.c_str()); }
+std::string gigabytes(std::uintmax_t n) {
+    char t[32];
+    std::snprintf(t, sizeof t, "%.1f GB", static_cast<double>(n) / 1e9);
+    if (auto* dot = std::strchr(t, '.')) *dot = ',';
+    return t;
+}
 } // namespace
 
 struct SettingsWindow::Fields {
@@ -55,7 +76,14 @@ struct SettingsWindow::Fields {
     Fl_Choice *backend, *depth, *verbosity, *language, *theme, *dock, *log;
     Fl_Input *url, *tidyPath, *excludedDirs, *excludedFiles, *learningExcluded;
     std::array<Fl_Input_Choice*, 4> models;
-    Fl_Box* modelStatus;
+    Fl_Box *modelStatus, *engineStatus, *downloadStatus;
+    Fl_Input *llamaModel, *llamaServer;
+    Fl_Choice* offer;
+    FlatButton* download;
+    std::vector<ModelOffer> offers;
+    bool downloading = false;
+    std::vector<Fl_Widget*> remoteOnly, localOnly;   ///< campi alternativi, nello stesso spazio
+    std::size_t shown = 0;
     Fl_Value_Slider* temperature;
     Fl_Spinner *context, *maxTokens, *timeout, *debounce, *typing, *poll, *port, *monitor, *sideWidth, *bottomHeight;
     Fl_Check_Button *ai, *whileTyping, *onPause, *onFunction, *predictive, *tidy, *learning, *remember, *network, *editor, *onTop, *toTray;
@@ -77,16 +105,38 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
         auto p = page("Modello AI");
         f.ai = p.check("Usa il modello AI locale");
         f.backend = p.add<Fl_Choice>("Backend AI");
-        options(f.backend, {"Ollama", "llama.cpp server"});
+        options(f.backend, {"Ollama", "llama.cpp, avviato da HelpCoderCpp", "llama.cpp server già avviato"});
+        const int top = p.y();
         f.url = p.add<Fl_Input>("URL del server locale", "Sono accettati solo indirizzi di questo computer (localhost, 127.x.x.x, ::1)");
         f.models[0] = p.add<Fl_Input_Choice>("Modello leggero (analisi veloce)");
         f.models[1] = p.add<Fl_Input_Choice>("Modello medio (ricerca bug)");
         f.models[2] = p.add<Fl_Input_Choice>("Modello avanzato (architettura)");
         f.models[3] = p.add<Fl_Input_Choice>("Modello per la ricerca semantica", "Vuoto: indice lessicale calcolato dal programma, senza modello");
-        new FlatButton(30 + kLabel, p.y(), 170, 28, "Verifica e leggi modelli", [this] { f_->modelStatus->copy_label("Collegamento in corso…"); actions_.queryModels(collect().models); });
-        f.modelStatus = new Fl_Box(30 + kLabel + 180, p.y(), w() - 70 - kLabel - 180, 28);
-        f.modelStatus->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
-        f.modelStatus->labelsize(theme().smallSize);
+        auto* check = new FlatButton(30 + kLabel, p.y(), 170, 28, "Verifica e leggi modelli", [this] { f_->modelStatus->copy_label("Collegamento in corso…"); actions_.queryModels(collect().models); });
+        f.modelStatus = note(30 + kLabel + 180, p.y(), w() - 70 - kLabel - 180);
+        f.remoteOnly = {f.url, f.models[0], f.models[1], f.models[2], f.models[3], check, f.modelStatus};
+        const int bottom = p.y();
+
+        p.back(top);
+        const int field = w() - 70 - kLabel - 110, side = 30 + kLabel + field + 10;
+        const auto beside = [&](const char* text, std::function<void()> action) { return new FlatButton(side, p.y() - kRow, 100, 26, text, std::move(action)); };
+        f.llamaModel = p.add<Fl_Input>("File del modello (.gguf)", nullptr, field);
+        auto* browseModel = beside("Sfoglia…", [this] { chooseFile(f_->llamaModel, "Modello GGUF", "Modelli GGUF\t*.gguf"); });
+        f.llamaServer = p.add<Fl_Input>("Programma llama-server", "Lascia llama-server per la ricerca automatica, oppure indica il programma o la sua cartella", field);
+        auto* browseServer = beside("Sfoglia…", [this] { chooseFile(f_->llamaServer, "Programma llama-server", "Programmi\t*.exe"); });
+        f.offer = p.add<Fl_Choice>("Oppure scarica un modello", nullptr, field);
+        f.offers = actions_.modelOffers();
+        for (const auto& o : f.offers) f.offer->add(util::replaceAll(o.label + " (" + gigabytes(o.bytes) + ")", "/", "\\/").c_str());
+        if (!f.offers.empty()) f.offer->value(static_cast<int>(std::min<std::size_t>(1, f.offers.size() - 1)));
+        f.download = beside("Scarica…", [this] { downloadClicked(); });
+        f.downloadStatus = note(30 + kLabel, p.y() - 6, w() - 70 - kLabel);
+        p.skip(kRow - 8);
+        auto* start = new FlatButton(30 + kLabel, p.y(), 130, 28, "Salva e avvia", [this] { startServer(); }, true);
+        auto* stop = new FlatButton(30 + kLabel + 140, p.y(), 90, 28, "Arresta", [this] { stopServer(); });
+        f.engineStatus = note(30 + kLabel, p.y() + 32, w() - 70 - kLabel, 44);
+        f.engineStatus->align(FL_ALIGN_TOP_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP | FL_ALIGN_WRAP);
+        f.localOnly = {f.llamaModel, browseModel, f.llamaServer, browseServer, f.offer, f.download, f.downloadStatus, start, stop, f.engineStatus};
+        p.back(bottom);
         p.skip(kRow + 4);
         f.temperature = p.add<Fl_Value_Slider>("Temperatura");
         f.temperature->type(FL_HOR_NICE_SLIDER);
@@ -95,12 +145,7 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
         f.maxTokens = p.add<Fl_Spinner>("Lunghezza massima risposta", nullptr, 140); range(f.maxTokens, 128, 32768, 128);
         f.timeout = p.add<Fl_Spinner>("Tempo massimo (secondi)", nullptr, 140); range(f.timeout, 5, 3600, 5);
         Fl_Group::current()->end();
-        f.backend->callback([](Fl_Widget*, void* v) {
-            auto& x = *static_cast<Fields*>(v);
-            const auto now = static_cast<std::size_t>(x.backend->value());
-            x.urls[kBackends[1 - now]] = x.url->value();
-            x.url->value(x.urls[kBackends[now]].c_str());
-        }, f_.get());
+        f.backend->callback([](Fl_Widget*, void* v) { static_cast<SettingsWindow*>(v)->showBackend(); }, this);
     }
     {
         auto p = page("Analisi");
@@ -184,8 +229,13 @@ void SettingsWindow::load(const Settings& s) {
     f.original = s;
     f.urls = s.models.urls;
     f.ai->value(s.aiEnabled);
-    f.backend->value(s.models.backend == "llamacpp" ? 1 : 0);
-    f.url->value(f.urls[kBackends[static_cast<std::size_t>(f.backend->value())]].c_str());
+    const auto backend = std::find(kBackends.begin(), kBackends.end(), s.models.backend);
+    f.shown = backend == kBackends.end() ? 0 : static_cast<std::size_t>(backend - kBackends.begin());
+    f.backend->value(static_cast<int>(f.shown));
+    f.url->value(f.urls[kBackends[f.shown]].c_str());
+    f.llamaModel->value(s.models.llamaModel.c_str());
+    f.llamaServer->value(s.models.llamaServer.c_str());
+    showBackend();
     const std::array<const std::string*, 4> m{&s.models.fast, &s.models.medium, &s.models.advanced, &s.models.embedding};
     for (std::size_t i = 0; i < 4; ++i) f.models[i]->value(m[i]->c_str());
     f.temperature->value(s.models.temperature);
@@ -225,11 +275,13 @@ void SettingsWindow::load(const Settings& s) {
 Settings SettingsWindow::collect() const {
     const auto& f = *f_;
     Settings s = f.original;
-    const auto backend = kBackends[static_cast<std::size_t>(f.backend->value())];
+    const std::string backend = kBackends[static_cast<std::size_t>(f.backend->value())];
     s.aiEnabled = f.ai->value() != 0;
     s.models.backend = backend;
     s.models.urls = f.urls;
-    s.models.urls[backend] = std::string(util::trim(f.url->value()));
+    if (!s.models.managed()) s.models.urls[backend] = std::string(util::trim(f.url->value()));
+    s.models.llamaModel = std::string(util::trim(f.llamaModel->value()));
+    s.models.llamaServer = std::string(util::trim(f.llamaServer->value()));
     const std::array<std::string*, 4> m{&s.models.fast, &s.models.medium, &s.models.advanced, &s.models.embedding};
     for (std::size_t i = 0; i < 4; ++i) *m[i] = std::string(util::trim(f.models[i]->value() ? f.models[i]->value() : ""));
     s.models.temperature = f.temperature->value();
@@ -266,6 +318,82 @@ Settings SettingsWindow::collect() const {
     s.window.alwaysOnTop = f.onTop->value() != 0;
     s.window.closeToTray = f.toTray->value() != 0;
     return s;
+}
+void SettingsWindow::showBackend() {
+    auto& f = *f_;
+    const auto now = static_cast<std::size_t>(f.backend->value());
+    if (now != f.shown) {
+        if (f.shown != kLocalLlama) f.urls[kBackends[f.shown]] = f.url->value();
+        if (now != kLocalLlama) f.url->value(f.urls[kBackends[now]].c_str());
+        f.shown = now;
+    }
+    for (auto* w : f.remoteOnly) if (now == kLocalLlama) w->hide(); else w->show();
+    for (auto* w : f.localOnly) if (now == kLocalLlama) w->show(); else w->hide();
+    redraw();
+}
+void SettingsWindow::chooseFile(Fl_Input* target, const char* title, const char* filter) {
+    Fl_Native_File_Chooser c(Fl_Native_File_Chooser::BROWSE_FILE);
+    c.title(title);
+#ifdef _WIN32
+    c.filter(filter);
+#else
+    (void)filter;
+#endif
+    if (c.show() == 0) target->value(c.filename());
+}
+void SettingsWindow::startServer() {
+    f_->ai->value(1);
+    auto s = collect();
+    s.clamp();
+    const auto old = actions_.settings();
+    setNote(f_->engineStatus, "Avvio in corso…");
+    actions_.updateSettings(s);
+    f_->original = s;
+    // Una configurazione cambiata riavvia già il motore.
+    if (s.models == old.models && s.aiEnabled == old.aiEnabled && s.networkEnabled == old.networkEnabled) actions_.startEngine();
+}
+void SettingsWindow::stopServer() {
+    f_->ai->value(0);
+    auto s = actions_.settings();
+    s.aiEnabled = false;
+    f_->original.aiEnabled = false;
+    actions_.updateSettings(s);
+}
+void SettingsWindow::downloadClicked() {
+    auto& f = *f_;
+    if (f.downloading) { actions_.cancelDownload(); return; }
+    const auto i = f.offer->value();
+    if (i < 0) return;
+    const auto& o = f.offers[static_cast<std::size_t>(i)];
+    if (fl_choice("Scaricare %s?\n\nDimensione: %s\nMemoria: %s\nDa: %s\nIn: %s\n\nAl termine il modello viene verificato e avviato. Il tuo codice non viene inviato.", "Annulla", "Scarica", nullptr,
+                  o.label.c_str(), gigabytes(o.bytes).c_str(), o.note.c_str(), o.source.c_str(), o.folder.c_str()) == 1)
+        actions_.downloadModel(o.id);
+}
+void SettingsWindow::setEngine(const AppStatus& s) {
+    std::string text;
+    switch (s.engine) {
+        case EngineState::Disabled: text = "Server fermo. " + s.engineDetail; break;
+        case EngineState::Loading: text = s.engineDetail; break;
+        case EngineState::Offline: text = s.engineDetail; break;
+        case EngineState::Ready:
+        case EngineState::Busy: text = "Server attivo con " + s.model; break;
+    }
+    if (f_->engineStatus->label() && text == f_->engineStatus->label()) return;
+    setNote(f_->engineStatus, text);
+    f_->engineStatus->parent()->redraw();
+}
+void SettingsWindow::setDownload(const DownloadStatus& d) {
+    auto& f = *f_;
+    f.downloading = d.active;
+    f.download->copy_label(d.active ? "Annulla" : "Scarica…");
+    setNote(f.downloadStatus, d.message);
+    if (!d.path.empty()) {
+        f.llamaModel->value(d.path.c_str());
+        f.backend->value(static_cast<int>(kLocalLlama));
+        f.ai->value(1);
+        showBackend();
+    }
+    f.downloadStatus->parent()->redraw();
 }
 void SettingsWindow::setModels(const std::vector<std::string>& models, const std::string& error) {
     auto& f = *f_;

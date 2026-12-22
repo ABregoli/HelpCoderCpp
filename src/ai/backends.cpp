@@ -1,7 +1,10 @@
 #include <nlohmann/json.hpp>
 
 #include "ai/backend.h"
+#include "ai/llama_server.h"
 #include "ai/local_http.h"
+#include "core/settings.h"
+#include "utils/file_util.h"
 #include "utils/string_util.h"
 
 namespace hc::ai {
@@ -121,11 +124,34 @@ public:
 private:
     LocalHttp http_;
 };
+
+/// llama-server avviato e chiuso da HelpCoderCpp con il file GGUF scelto dall'utente.
+class ManagedLlamaBackend final : public IAiBackend {
+public:
+    explicit ManagedLlamaBackend(const BackendFactory::Endpoint& e)
+        : server_({e.server, e.model, e.contextSize, util::userDataDir() / "logs" / "llama-server.log"}), timeout_(e.timeoutSeconds) {}
+    std::string name() const override { return std::string(kManagedLlama); }
+    std::vector<std::string> listModels(std::stop_token st) override {
+        server_.ensureReady(st, true);
+        return {server_.modelName()};
+    }
+    bool needsLoading() const override { return !server_.ready(); }
+    ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) override {
+        return LlamaCppBackend({server_.ensureReady(st, false), timeout_, {}, {}, 0}).chat(r, onChunk, st);
+    }
+    std::vector<std::vector<float>> embed(const std::string&, const std::vector<std::string>&, std::stop_token) override {
+        throw AiError(AiError::Kind::ModelMissing, "Il modello caricato non serve per la ricerca semantica");
+    }
+private:
+    LlamaServer server_;
+    int timeout_;
+};
 } // namespace
 
 BackendFactory::BackendFactory() {
     add("ollama", [](const Endpoint& e) { return std::make_unique<OllamaBackend>(e); });
     add("llamacpp", [](const Endpoint& e) { return std::make_unique<LlamaCppBackend>(e); });
+    add(std::string(kManagedLlama), [](const Endpoint& e) { return std::make_unique<ManagedLlamaBackend>(e); });
 }
 std::unique_ptr<IAiBackend> BackendFactory::create(const std::string& name, const Endpoint& e) const {
     const auto it = creators_.find(name);

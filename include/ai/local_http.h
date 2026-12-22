@@ -9,6 +9,9 @@ struct LocalAddress { std::string host; int port = 80; std::string basePath; };
 /// Accetta solo http:// verso localhost, 127.0.0.0/8 o ::1. Lancia AiError::Blocked negli altri casi.
 LocalAddress parseLocalUrl(const std::string& url);
 
+/// Porta libera su 127.0.0.1.
+int freeLocalPort();
+
 /// Client HTTP limitato al computer locale: nessun DNS, proxy o reindirizzamento.
 class LocalHttp {
 public:

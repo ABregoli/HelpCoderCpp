@@ -37,10 +37,12 @@ AppController::AppController(AppPaths paths, IAppEvents& events, ai::BackendFact
           board_.remove(s.id);
           board_.watchApplied(s, text);
           publish(s.filePath);
-      }) {}
+      }),
+      downloads_(core_) {}
 
 AppController::~AppController() {
     // Prima le fonti di eventi, poi chi li elabora; il database per ultimo.
+    downloads_.shutdown();
     editors_.stop();
     monitor_.close();
     patches_.shutdown();

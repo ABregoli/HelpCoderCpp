@@ -81,6 +81,18 @@ LocalAddress parseLocalUrl(const std::string& url) {
     return a;
 }
 
+int freeLocalPort() {
+    httplib::Server s;
+    const int port = s.bind_to_any_port("127.0.0.1");
+    if (port <= 0) throw AiError(AiError::Kind::NotStarted, "Nessuna porta locale disponibile");
+    // httplib chiude il socket solo dopo averlo messo in ascolto.
+    std::thread t([&] { s.listen_after_bind(); });
+    s.wait_until_ready();
+    s.stop();
+    t.join();
+    return port;
+}
+
 LocalHttp::LocalHttp(const std::string& url, int timeoutSeconds) : address_(parseLocalUrl(url)), timeout_(timeoutSeconds) {}
 
 namespace {
@@ -100,9 +112,10 @@ httplib::Result perform(const LocalAddress& a, int timeout, const std::stop_toke
         std::jthread guard([&](std::stop_token self) {
             std::mutex m;
             std::condition_variable_any cv;
-            std::unique_lock lock(m);
+            // Prima di prendere il blocco: se lo stop è già arrivato la funzione viene eseguita subito, su questo thread.
             const std::stop_callback wakeOuter(st, [&] { std::lock_guard g(m); cv.notify_all(); });
             const std::stop_callback wakeSelf(self, [&] { std::lock_guard g(m); cv.notify_all(); });
+            std::unique_lock lock(m);
             cv.wait(lock, [&] { return st.stop_requested() || self.stop_requested(); });
             lock.unlock();
             while (st.stop_requested() && !finished) { c.stop(); std::this_thread::sleep_for(std::chrono::milliseconds(20)); }

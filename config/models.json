@@ -1,6 +1,10 @@
 {
   "backend": "ollama",
   "contextSize": 8192,
+  "llama": {
+    "model": "",
+    "server": "llama-server"
+  },
   "maxOutputTokens": 2048,
   "models": {
     "advanced": "qwen2.5-coder:14b",

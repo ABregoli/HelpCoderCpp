@@ -94,22 +94,33 @@ bool isInside(const fs::path& root, const fs::path& p) {
     return b == a || (b.starts_with(a) && (a.ends_with('/') || b[a.size()] == '/'));
 }
 
-fs::path userDataDir() {
+std::optional<fs::path> environmentPath(const char* name) {
 #ifdef _WIN32
-    const auto env = [](const wchar_t* n) -> std::optional<fs::path> {
-        std::array<wchar_t, 32768> buf{};
-        const auto len = GetEnvironmentVariableW(n, buf.data(), static_cast<DWORD>(buf.size()));
-        if (len == 0 || len >= buf.size()) return std::nullopt;
-        return fs::path(buf.data());
-    };
-    if (auto h = env(L"HELPCODER_HOME")) return *h;
-    if (auto a = env(L"APPDATA")) return *a / "HelpCoderCpp";
+    const std::wstring wide(name, name + std::char_traits<char>::length(name));
+    std::array<wchar_t, 32768> buf{};
+    const auto len = GetEnvironmentVariableW(wide.c_str(), buf.data(), static_cast<DWORD>(buf.size()));
+    if (len == 0 || len >= buf.size()) return std::nullopt;
+    return fs::path(buf.data());
 #else
-    if (const char* h = std::getenv("HELPCODER_HOME")) return h;
-    if (const char* x = std::getenv("XDG_CONFIG_HOME")) return fs::path(x) / "HelpCoderCpp";
-    if (const char* h = std::getenv("HOME")) return fs::path(h) / ".config" / "HelpCoderCpp";
+    const char* v = std::getenv(name);
+    return v ? std::optional<fs::path>(v) : std::nullopt;
+#endif
+}
+
+fs::path userDataDir() {
+    if (const auto h = environmentPath("HELPCODER_HOME")) return *h;
+#ifdef _WIN32
+    if (const auto a = environmentPath("APPDATA")) return *a / "HelpCoderCpp";
+#else
+    if (const auto x = environmentPath("XDG_CONFIG_HOME")) return *x / "HelpCoderCpp";
+    if (const auto h = environmentPath("HOME")) return *h / ".config" / "HelpCoderCpp";
 #endif
     return fs::current_path() / "HelpCoderCpp-data";
+}
+fs::path modelsDir() {
+    if (const auto h = environmentPath("HELPCODER_HOME")) return *h / "models";
+    if (const auto l = environmentPath("LOCALAPPDATA")) return *l / "HelpCoderCpp" / "models";
+    return userDataDir() / "models";
 }
 
 fs::path executableDir() {

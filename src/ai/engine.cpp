@@ -24,7 +24,7 @@ std::vector<std::string> ModelRouter::candidates(const ModelSettings& m, ModelTi
     for (int t = static_cast<int>(tier) - 1; t >= 0; --t) order.push_back(static_cast<ModelTier>(t));
     for (int t = static_cast<int>(tier) + 1; t <= static_cast<int>(ModelTier::Advanced); ++t) order.push_back(static_cast<ModelTier>(t));
     std::vector<std::string> out;
-    for (const auto t : order) if (const auto& n = m.model(t); !n.empty() && std::find(out.begin(), out.end(), n) == out.end()) out.push_back(n);
+    for (const auto t : order) if (const auto n = m.model(t); !n.empty() && std::find(out.begin(), out.end(), n) == out.end()) out.push_back(n);
     return out;
 }
 
@@ -35,16 +35,22 @@ void AiEngine::configure(const ModelSettings& m, bool enabled) {
     s.models = m;
     s.enabled = enabled;
     if (enabled) {
-        try { s.backend = factory_.create(m.backend, {m.url(), m.timeoutSeconds}); }
+        s.endpoint = m.managed() ? BackendFactory::Endpoint{{}, m.timeoutSeconds, m.llamaServer, m.llamaModel, m.contextSize}
+                                 : BackendFactory::Endpoint{m.url(), m.timeoutSeconds, {}, {}, 0};
+        const auto old = state();
+        if (old.backend && old.models.backend == m.backend && old.endpoint == s.endpoint) s.backend = old.backend;
+        else try { s.backend = factory_.create(m.backend, s.endpoint); }
         catch (const AiError& e) { s.error = e.what(); log::get()->error("[AI] {}", e.what()); }
     }
-    std::lock_guard lock(mutex_);
-    state_ = std::move(s);
+    // Lo stato precedente si distrugge fuori dal blocco: può dover chiudere llama-server.
+    { std::lock_guard lock(mutex_); std::swap(state_, s); }
 }
 AiEngine::State AiEngine::state() const { std::lock_guard lock(mutex_); return state_; }
 bool AiEngine::enabled() const { return state().enabled; }
 ModelSettings AiEngine::models() const { return state().models; }
-std::string AiEngine::embeddingModel() const { const auto s = state(); return s.enabled && s.backend ? s.models.embedding : std::string{}; }
+std::string AiEngine::embeddingModel() const { const auto s = state(); return s.enabled && s.backend ? s.models.model(ModelTier::Embedding) : std::string{}; }
+
+bool AiEngine::needsLoading() const { const auto s = state(); return s.enabled && s.backend && s.backend->needsLoading(); }
 
 EngineHealth AiEngine::health(std::stop_token st) const {
     const auto s = state();
@@ -94,7 +100,8 @@ std::string AiEngine::explain(const ExplainRequest& r, const std::function<void(
 }
 std::vector<std::vector<float>> AiEngine::embed(const std::vector<std::string>& texts, std::stop_token st) const {
     const auto s = state();
-    if (!s.enabled || !s.backend || s.models.embedding.empty() || texts.empty()) return {};
-    return s.backend->embed(s.models.embedding, texts, st);
+    const auto model = s.models.model(ModelTier::Embedding);
+    if (!s.enabled || !s.backend || model.empty() || texts.empty()) return {};
+    return s.backend->embed(model, texts, st);
 }
 } // namespace hc::ai

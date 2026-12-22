@@ -14,7 +14,7 @@ namespace hc::ai {
 /// Errore di comunicazione con il modello, già formulato per l'utente.
 class AiError : public std::runtime_error {
 public:
-    enum class Kind { Blocked, Unreachable, ModelMissing, BadResponse, Timeout, Cancelled };
+    enum class Kind { Blocked, NotStarted, Unreachable, ModelMissing, BadResponse, Timeout, Cancelled };
     AiError(Kind k, const std::string& what) : std::runtime_error(what), kind(k) {}
     Kind kind;
 };
@@ -37,6 +37,8 @@ public:
     virtual ~IAiBackend() = default;
     [[nodiscard]] virtual std::string name() const = 0;
     [[nodiscard]] virtual std::vector<std::string> listModels(std::stop_token st) = 0;
+    /// true se la prossima richiesta deve prima caricare il modello, operazione che può durare minuti.
+    [[nodiscard]] virtual bool needsLoading() const { return false; }
     /// onChunk riceve il testo man mano che arriva; può essere vuota.
     virtual ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) = 0;
     /// Un vettore per ogni testo.
@@ -46,9 +48,15 @@ public:
 /// Crea i backend per nome. Per aggiungerne uno basta registrarne la funzione di creazione.
 class BackendFactory {
 public:
-    struct Endpoint { std::string url; int timeoutSeconds = 180; };
+    struct Endpoint {
+        std::string url;
+        int timeoutSeconds = 180;
+        std::string server{}, model{};   ///< solo per kManagedLlama
+        int contextSize = 8192;      ///< idem: si decide al caricamento
+        bool operator==(const Endpoint&) const = default;
+    };
     using Creator = std::function<std::unique_ptr<IAiBackend>(const Endpoint&)>;
-    /// Contiene già "ollama" e "llamacpp".
+    /// Contiene già "ollama", "llamacpp" e kManagedLlama.
     BackendFactory();
     void add(const std::string& name, Creator c) { creators_[name] = std::move(c); }
     /// Lancia AiError se il nome è sconosciuto o l'indirizzo non è locale.

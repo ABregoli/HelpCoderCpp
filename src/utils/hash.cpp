@@ -3,6 +3,8 @@
 #include <array>
 #include <bit>
 #include <cstring>
+#include <fstream>
+#include <vector>
 
 namespace hc::util {
 namespace {
@@ -33,18 +35,19 @@ void block(std::array<std::uint32_t, 8>& h, const unsigned char* p) {
     }
     for (std::size_t i = 0; i < 8; ++i) h[i] += v[i];
 }
-} // namespace
+constexpr std::array<std::uint32_t, 8> kInitial{0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
 
-std::string sha256(std::string_view data) {
-    std::array<std::uint32_t, 8> h{0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
-    const auto* p = reinterpret_cast<const unsigned char*>(data.data());
-    std::size_t left = data.size();
-    for (; left >= 64; left -= 64, p += 64) block(h, p);
+/// Elabora i blocchi interi e restituisce i byte rimasti.
+std::string_view blocks(std::array<std::uint32_t, 8>& h, std::string_view data) {
+    for (; data.size() >= 64; data.remove_prefix(64)) block(h, reinterpret_cast<const unsigned char*>(data.data()));
+    return data;
+}
+std::string finish(std::array<std::uint32_t, 8>& h, std::string_view rest, std::uint64_t totalBytes) {
     std::array<unsigned char, 128> tail{};
-    if (left) std::memcpy(tail.data(), p, left);
-    tail[left] = 0x80;
-    const std::size_t total = left < 56 ? 64 : 128;
-    const std::uint64_t bits = static_cast<std::uint64_t>(data.size()) * 8;
+    if (!rest.empty()) std::memcpy(tail.data(), rest.data(), rest.size());
+    tail[rest.size()] = 0x80;
+    const std::size_t total = rest.size() < 56 ? 64 : 128;
+    const std::uint64_t bits = totalBytes * 8;
     for (std::size_t i = 0; i < 8; ++i) tail[total - 1 - i] = static_cast<unsigned char>(bits >> (8 * i));
     block(h, tail.data());
     if (total == 128) block(h, tail.data() + 64);
@@ -54,5 +57,26 @@ std::string sha256(std::string_view data) {
     for (const auto x : h)
         for (int s = 28; s >= 0; s -= 4) out += hex[(x >> s) & 15u];
     return out;
+}
+} // namespace
+
+std::string sha256(std::string_view data) {
+    auto h = kInitial;
+    return finish(h, blocks(h, data), data.size());
+}
+std::string sha256File(const std::filesystem::path& file, std::stop_token st) {
+    std::ifstream in(file, std::ios::binary);
+    if (!in) return {};
+    auto h = kInitial;
+    std::vector<char> buf(1u << 20);  // multiplo di 64: resta qualcosa solo alla fine
+    std::uint64_t total = 0;
+    for (;;) {
+        if (st.stop_requested()) return {};
+        in.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+        const auto n = static_cast<std::size_t>(in.gcount());
+        total += n;
+        const auto rest = blocks(h, {buf.data(), n});
+        if (n < buf.size()) return in.bad() ? std::string{} : finish(h, rest, total);
+    }
 }
 } // namespace hc::util

@@ -10,7 +10,7 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 | `monitoring` | File modificati, buffer degli editor, scelta del momento dell'analisi |
 | `analyzer` | Tree-sitter, regole statiche e predittive, clang-tidy |
 | `context` | Indice del progetto, ricerca semantica, contesto per il modello |
-| `ai` | Interfaccia dei backend, Ollama, llama.cpp, scelta del modello, richieste e risposte |
+| `ai` | Interfaccia dei backend, Ollama, llama.cpp (anche avviato dal programma), download dei modelli, scelta del modello, richieste e risposte |
 | `learning` | Riscontri, preferenze, abitudini, dataset |
 | `patch` | Differenze, verifica, copia di sicurezza, applicazione, ripristino |
 | `integration` | Server locale per gli editor |

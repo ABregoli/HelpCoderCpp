@@ -397,6 +397,7 @@ void Dashboard::onStatus(const AppStatus& s) {
         const bool mini = s.engine != status_.engine || s.analyzing != status_.analyzing;
         status_ = s;
         header_->setStatus(s);
+        if (settings_) settings_->setEngine(s);
         main_->copy_label(s.projectName.empty() ? "HelpCoderCpp" : ("HelpCoderCpp – " + s.projectName).c_str());
         if (mini) {
             const auto all = visibleSuggestions();
@@ -430,6 +431,20 @@ void Dashboard::onExplanation(std::int64_t id, const std::string& chunk, bool) {
 }
 void Dashboard::onLearning(const LearningView& v) { dispatcher_.post([this, v] { learning_->setData(v); }); }
 void Dashboard::onModels(const std::vector<std::string>& m, const std::string& e) { dispatcher_.post([this, m, e] { settings_->setModels(m, e); }); }
+void Dashboard::onDownload(const DownloadStatus& d) {
+    dispatcher_.post([this, d] {
+        settings_->setDownload(d);
+        if (d.active) return;
+        notice(d.path.empty() ? Severity::Warning : Severity::Improvement, d.message);
+        if (d.path.empty()) return;
+        // Come annunciato nella conferma, il modello scaricato diventa quello in uso.
+        auto s = actions_->settings();
+        s.models.backend = kManagedLlama;
+        s.models.llamaModel = d.path;
+        s.aiEnabled = true;
+        actions_->updateSettings(s);
+    });
+}
 void Dashboard::onNotice(Severity s, const std::string& t) { dispatcher_.post([this, s, t] { notice(s, t); }); }
 void Dashboard::onProjectOpened(const std::string&) {
     dispatcher_.post([this] { suggestions_.clear(); selected_ = {}; code_->setCode(kCodeHint); refreshSuggestions(); });

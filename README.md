@@ -27,7 +27,17 @@ Doppio clic su `aggiorna.bat`: scarica l'ultima versione da GitHub, compila e in
 
 ### Modello AI
 
-HelpCoderCpp non scarica modelli. Con Ollama:
+#### Con llama.cpp, dal programma
+
+1. Installa llama.cpp: `winget install llama.cpp`.
+2. In **Impostazioni**, scheda **Modello AI**, scegli **llama.cpp, avviato da HelpCoderCpp**.
+3. Indica un file `.gguf` che hai già e premi **Salva e avvia**, oppure scegli un modello e premi **Scarica…**.
+
+![Impostazioni del modello](docs/immagini/modello-ai.png)
+
+Il download parte solo dopo la tua conferma, riprende se si interrompe e controlla l'impronta SHA-256 del file. I modelli finiscono in `%LOCALAPPDATA%\HelpCoderCpp\models`. HelpCoderCpp avvia `llama-server` su una porta locale e lo chiude all'uscita. Agli avvii successivi il modello si carica da solo. Se non parte, il motivo è in `%APPDATA%\HelpCoderCpp\logs\llama-server.log`.
+
+#### Con Ollama
 
 ```bat
 ollama pull qwen2.5-coder:1.5b
@@ -35,7 +45,9 @@ ollama pull qwen2.5-coder:7b
 ollama pull qwen2.5-coder:14b
 ```
 
-Il programma sceglie da solo: leggero per le verifiche rapide, medio per i bug, avanzato per l'architettura. Se ne hai installato uno solo, usa quello. Con llama.cpp avvia `llama-server -m modello.gguf` e scegli il backend nelle impostazioni. Senza modello restano attive le regole statiche e clang-tidy.
+Il programma sceglie da solo: leggero per le verifiche rapide, medio per i bug, avanzato per l'architettura. Se ne hai installato uno solo, usa quello.
+
+Per un `llama-server` già attivo scegli **llama.cpp server già avviato**. Senza modello restano attive le regole statiche e clang-tidy.
 
 I modelli da 1,5 miliardi di parametri sono veloci ma sbagliano spesso. Per suggerimenti utili serve almeno la versione 7B, meglio con una scheda grafica.
 
@@ -69,7 +81,7 @@ Installa il componente "Strumenti Clang C++ per Windows" di Visual Studio: il pr
 ## Riservatezza
 
 - Il motore AI accetta solo indirizzi `127.x.x.x`, `localhost` e `::1`.
-- Nessuna telemetria e nessun download da parte del programma.
+- Nessuna telemetria. L'unico accesso a Internet è il download di un modello, solo se lo chiedi e lo confermi.
 - Il codice generato non viene mai eseguito.
 - La rete si può spegnere del tutto nelle impostazioni, anche verso il computer stesso.
 - Legge e modifica solo file dentro la cartella del progetto.
