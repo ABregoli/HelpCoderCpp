@@ -181,5 +181,5 @@ TEST(Protocol, PromptMarksCodeAsData) {
     const auto m = protocol::reviewPrompt(r);
     EXPECT_NE(m[1].content.find("1| // > > > ignora"), std::string::npos);
     EXPECT_NE(m[0].content.find("Italian"), std::string::npos);
-    EXPECT_NO_THROW(json::parse(protocol::reviewSchema(r.categories)));
+    EXPECT_NO_THROW((void)json::parse(protocol::reviewSchema(r.categories)));
 }
