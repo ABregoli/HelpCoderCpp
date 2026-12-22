@@ -1,0 +1,11 @@
+{
+  "uiFont": "Segoe UI",
+  "uiFontBold": "Segoe UI bold",
+  "codeFont": "Cascadia Mono",
+  "fallbackUiFont": "Open Sans",
+  "fallbackCodeFont": "DejaVu Sans Mono",
+  "textSize": 13,
+  "smallSize": 11,
+  "titleSize": 16,
+  "radius": 6
+}

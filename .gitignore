@@ -1,0 +1,9 @@
+/build*/
+/out/
+.vs/
+*.user
+CMakeUserPresets.json
+node_modules/
+*.vsix
+/integrations/visual-studio/bin/
+/integrations/visual-studio/obj/

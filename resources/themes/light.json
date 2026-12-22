@@ -1,0 +1,19 @@
+{
+  "background": "#f3f3f3",
+  "surface": "#ffffff",
+  "raised": "#eaeaea",
+  "border": "#d0d0d0",
+  "text": "#1b1b1b",
+  "muted": "#5d5d5d",
+  "accent": "#005fb8",
+  "onAccent": "#ffffff",
+  "info": "#2b63b8",
+  "improvement": "#1a7f43",
+  "warning": "#8a5a00",
+  "error": "#c42b1c",
+  "critical": "#a00018",
+  "added": "#d3f0dc",
+  "removed": "#fbdcd9",
+  "modified": "#fbf0c4",
+  "code": "#fbfbfb"
+}
