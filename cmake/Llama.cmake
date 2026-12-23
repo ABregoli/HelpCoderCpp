@@ -40,6 +40,9 @@ set(GGML_CCACHE OFF CACHE BOOL "" FORCE)
 
 FetchContent_Declare(llama DOWNLOAD_COMMAND ${CMAKE_COMMAND} -DREPO=https://github.com/ggml-org/llama.cpp.git
   -DTAG=${HC_LLAMA_TAG} -DCOMMIT=${HC_LLAMA_COMMIT} -DDIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_LIST_DIR}/CloneAtTag.cmake)
+# llama.cpp è scritto in C++17: con C++20 MSVC rifiuta i suoi letterali u8.
+set(CMAKE_CXX_STANDARD 17)
 FetchContent_MakeAvailable(llama)
+set(CMAKE_CXX_STANDARD 20)
 # Si compila solo ciò che serve al programma.
 set_property(DIRECTORY ${llama_SOURCE_DIR} PROPERTY EXCLUDE_FROM_ALL TRUE)
