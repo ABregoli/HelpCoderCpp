@@ -76,6 +76,7 @@ private:
     void settingsSaved(const Settings& s);
     void refreshSuggestions();
     void chooseProject();
+    void toggleRealtime();
     void startExplanation(const Suggestion& s, const std::string& question);
     void showCenter(bool explanation);
     void notice(Severity s, const std::string& text);
@@ -112,7 +113,7 @@ private:
     Fl_Input* question_ = nullptr;
     FlatButton *ask_ = nullptr, *tabCode_ = nullptr, *tabAnswer_ = nullptr;
     std::vector<FlatButton*> tools_;
-    FlatButton *full_ = nullptr, *compact_ = nullptr, *miniButton_ = nullptr, *top_ = nullptr;
+    FlatButton *full_ = nullptr, *compact_ = nullptr, *miniButton_ = nullptr, *top_ = nullptr, *realtime_ = nullptr;
     bool showAnswer_ = false;
 };
 } // namespace hc::ui

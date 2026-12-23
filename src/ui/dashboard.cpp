@@ -25,6 +25,7 @@ namespace { constexpr const char* kCodeHint = "// Seleziona un suggerimento per 
 
 namespace {
 constexpr int kToolbar = 46, kHeader = 50, kNotice = 30, kGap = 8;
+constexpr std::size_t kLeftTools = 5;  ///< pulsanti a sinistra; gli altri scelgono la modalità della finestra
 }
 
 /// Finestra principale: segnala ridimensionamento e trascinamento dei separatori.
@@ -89,6 +90,8 @@ void Dashboard::build() {
     tools_.back()->shortcut(FL_F + 5);
     tool("Impostazioni", [this] { openSettings(); });
     tool("Apprendimento", [this] { openLearning(); });
+    realtime_ = tool("Realtime code", [this] { toggleRealtime(); });
+    realtime_->tooltip("Mentre scrivi, l'editor propone il completamento in trasparenza. Tab lo accetta, Esc lo nasconde");
     full_ = tool("Completa", [this] { setMode(DashboardMode::Full); });
     compact_ = tool("Compatta", [this] { setMode(DashboardMode::Compact); });
     miniButton_ = tool("Riduci", [this] { setMode(DashboardMode::Mini); });
@@ -161,6 +164,7 @@ void Dashboard::build() {
     diff_ = std::make_unique<DiffWindow>(*actions_);
     settings_ = std::make_unique<SettingsWindow>(*actions_, [this](const Settings& s) { settingsSaved(s); });
     learning_ = std::make_unique<LearningWindow>(*actions_);
+    realtime_->setSelected(actions_->settings().realtimeCode);
     applyWindowSettings(window_);
     showCenter(false);
 }
@@ -254,14 +258,14 @@ void Dashboard::layout() {
     main_->color(theme().background);
     toolbar_->Fl_Widget::resize(0, 0, w, kToolbar);
     // Nella modalità compatta restano i comandi essenziali.
-    const std::vector<int> widths = full ? std::vector<int>{130, 110, 110, 120, 90, 90, 80, 120} : std::vector<int>{0, 104, 0, 0, 86, 86, 70, 0};
+    const std::vector<int> widths = full ? std::vector<int>{130, 110, 110, 120, w >= 1060 ? 120 : 0, 90, 90, 80, 120} : std::vector<int>{0, 104, 0, 0, 0, 86, 86, 70, 0};
     int left = 10, right = w - 10;
     for (std::size_t i = 0; i < tools_.size(); ++i) {
         if (widths[i] == 0) { tools_[i]->hide(); continue; }
         tools_[i]->show();
-        if (i < 4) { tools_[i]->resize(left, 8, widths[i], 30); left += widths[i] + 6; }
+        if (i < kLeftTools) { tools_[i]->resize(left, 8, widths[i], 30); left += widths[i] + 6; }
     }
-    for (std::size_t i = tools_.size(); i-- > 4;)
+    for (std::size_t i = tools_.size(); i-- > kLeftTools;)
         if (widths[i]) { right -= widths[i]; tools_[i]->resize(right, 8, widths[i], 30); right -= 6; }
     full_->setSelected(full);
     compact_->setSelected(window_.mode == DashboardMode::Compact);
@@ -329,6 +333,16 @@ void Dashboard::chooseProject() {
     if (!status_.projectRoot.empty()) c.directory(status_.projectRoot.c_str());
     if (c.show() == 0) actions_->openProject(util::normalizePath(util::toPath(c.filename())));
 }
+void Dashboard::toggleRealtime() {
+    auto s = actions_->settings();
+    s.realtimeCode = !s.realtimeCode;
+    actions_->updateSettings(s);
+    realtime_->setSelected(s.realtimeCode);
+    if (!s.realtimeCode) notice(Severity::Info, "Realtime code disattivato: l'editor non propone più completamenti.");
+    else if (!s.aiEnabled) notice(Severity::Warning, "Realtime code richiede il modello AI: attivalo in Impostazioni, scheda Modello AI.");
+    else if (status_.editors == 0) notice(Severity::Warning, "Realtime code attivo, ma nessun editor è collegato: serve l'estensione di HelpCoderCpp.");
+    else notice(Severity::Improvement, "Realtime code attivo: scrivi nell'editor, Tab accetta il completamento.");
+}
 void Dashboard::openSettings() {
     settings_->position(main_->x() + std::max(0, (main_->w() - settings_->w()) / 2), main_->y() + std::max(0, (main_->h() - settings_->h()) / 2));
     settings_->open();
@@ -355,6 +369,7 @@ void Dashboard::settingsSaved(const Settings& s) {
     if (place) { w.x = -1; w.y = -1; }
     if (place) applyWindowSettings(w); else { window_ = w; layout(); }
     top_->setSelected(w.alwaysOnTop);
+    realtime_->setSelected(s.realtimeCode);
     setAlwaysOnTop(*main_, w.alwaysOnTop);
     Fl::redraw();
 }

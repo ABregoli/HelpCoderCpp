@@ -36,6 +36,7 @@
     <Compile Include="Connection.cs" />
     <Compile Include="DocumentTracker.cs" />
     <Compile Include="InlineSuggestions.cs" />
+    <Compile Include="RealtimeCompletion.cs" />
     <Compile Include="SuggestionTagger.cs" />
     <None Include="source.extension.vsixmanifest"><SubType>Designer</SubType></None>
   </ItemGroup>

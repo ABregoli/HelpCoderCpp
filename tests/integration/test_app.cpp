@@ -40,7 +40,7 @@ struct Recorder final : IAppEvents {
         return std::nullopt;
     }
 };
-struct Script { std::mutex m; std::function<std::string(const ai::ChatRequest&, std::stop_token)> reply; std::atomic<int> calls{0}; std::vector<std::string> prompts; };
+struct Script { std::mutex m; std::function<std::string(const ai::ChatRequest&, std::stop_token)> reply; std::function<std::string(const ai::CompletionRequest&, std::stop_token)> complete; std::atomic<int> calls{0}; std::vector<std::string> prompts; };
 struct FakeBackend final : ai::IAiBackend {
     std::shared_ptr<Script> s;
     explicit FakeBackend(std::shared_ptr<Script> x) : s(std::move(x)) {}
@@ -54,6 +54,11 @@ struct FakeBackend final : ai::IAiBackend {
         out.text = f ? f(r, st) : R"({"suggestions":[]})";
         if (chunk) chunk(out.text);
         return out;
+    }
+    std::string complete(const ai::CompletionRequest& r, std::stop_token st) override {
+        std::function<std::string(const ai::CompletionRequest&, std::stop_token)> f;
+        { std::lock_guard l(s->m); f = s->complete; }
+        return f ? f(r, st) : std::string{};
     }
     std::vector<std::vector<float>> embed(const std::string&, const std::vector<std::string>& t, std::stop_token) override { return std::vector<std::vector<float>>(t.size(), {1.f}); }
 };
@@ -361,4 +366,54 @@ TEST_F(EditorTest, FilesOutsideTheProjectAreIgnored) {
     ASSERT_TRUE(ui.eventually([&] { return !ui.notices.empty(); }));
     app->drain();
     EXPECT_FALSE(ui.suggestions.contains(util::normalizePath(util::toPath(other))));
+}
+TEST_F(EditorTest, RealtimeCodeCompletesAtTheCursor) {
+    write("int main() { return 0; }\n");
+    util::writeFileAtomic(util::toPath(root + "/forma.h"), "struct Forma { double lato; double area() const; };\n");
+    std::vector<ai::CompletionRequest> seen;
+    script->complete = [&](const ai::CompletionRequest& r, std::stop_token) { std::lock_guard l(script->m); seen.push_back(r); return std::string("lato * lato;\n}\n"); };
+    connect();
+    buffer("#include \"forma.h\"\ndouble Forma::area() const {\n    return \n}\n", 2, 3);
+    const auto ask = [&](int id, const std::string& where) {
+        send({{"type", "complete"}, {"id", id}, {"path", where}, {"before", "#include \"forma.h\"\r\ndouble Forma::area() const {\r\n    return "}, {"after", "\r\n}\r\n"}});
+        return read("completion");
+    };
+    // Il contesto del progetto arriva con la prima analisi del file; fino ad allora si completa senza.
+    json r;
+    ASSERT_TRUE(test::waitFor([&] { r = ask(5, file); std::lock_guard l(script->m); return !seen.empty() && !seen.back().context.empty(); }));
+    EXPECT_EQ(r["id"], 5);
+    EXPECT_EQ(r["text"], "lato * lato;");
+    {
+        std::lock_guard l(script->m);
+        EXPECT_EQ(seen.back().file, "a.cpp");
+        EXPECT_EQ(seen.back().before.find('\r'), std::string::npos);
+        EXPECT_NE(seen.back().context.find("struct Forma"), std::string::npos) << seen.back().context;
+    }
+    EXPECT_EQ(ask(6, d.path().string() + "/fuori.cpp")["text"], "") << "fuori dal progetto";
+    // Un problema si segnala una volta sola e l'editor riceve comunque risposta.
+    { std::lock_guard l(script->m); script->complete = [](const ai::CompletionRequest&, std::stop_token) -> std::string { throw ai::AiError(ai::AiError::Kind::BadResponse, "guasto"); }; }
+    EXPECT_EQ(ask(7, file)["text"], "");
+    EXPECT_EQ(ask(8, file)["text"], "");
+    EXPECT_TRUE(ui.eventually([&] { return std::ranges::count(ui.notices, "Realtime code: guasto") == 1; }));
+    auto s2 = app->settings();
+    s2.realtimeCode = false;
+    app->updateSettings(s2);
+    { std::lock_guard l(script->m); script->complete = [](const ai::CompletionRequest&, std::stop_token) { return std::string("x"); }; }
+    EXPECT_EQ(ask(9, file)["text"], "") << "modalità spenta";
+}
+TEST_F(EditorTest, OnlyTheLastCompletionIsAnswered) {
+    write("int main() { return 0; }\n");
+    std::atomic<int> started{0};
+    script->complete = [&](const ai::CompletionRequest& r, std::stop_token st) {
+        ++started;
+        if (r.before.ends_with("a")) { test::waitFor([&] { return st.stop_requested(); }); throw ai::AiError(ai::AiError::Kind::Cancelled, "annullata"); }
+        return std::string("c");
+    };
+    connect();
+    send({{"type", "complete"}, {"id", 1}, {"path", file}, {"before", "a"}, {"after", ""}});
+    ASSERT_TRUE(test::waitFor([&] { return started == 1; }));
+    send({{"type", "complete"}, {"id", 2}, {"path", file}, {"before", "ab"}, {"after", ""}});
+    const auto r = read("completion");
+    EXPECT_EQ(r["id"], 2);
+    EXPECT_EQ(r["text"], "c");
 }

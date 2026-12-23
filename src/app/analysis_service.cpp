@@ -45,7 +45,7 @@ void AnalysisService::open(const ProjectPtr& p) {
     {
         std::lock_guard l(mutex_);
         for (auto& [k, u] : urgent_) u.stop.request_stop();
-        urgent_.clear(); duplicates_.clear(); reviewed_.clear(); reviews_.clear(); conventions_.reset(); habits_.clear(); habitsAt_ = 0;
+        urgent_.clear(); duplicates_.clear(); reviewed_.clear(); reviews_.clear(); nearby_.clear(); conventions_.reset(); habits_.clear(); habitsAt_ = 0;
     }
     busy({});
     if (p) contextQueue_.submit(Priority::Architectural, "index", [this, p](std::stop_token st) { indexProject(p, st); });
@@ -126,7 +126,7 @@ void AnalysisService::onChange(ChangeEvent e) {
 }
 void AnalysisService::onRemoved(const std::string& path) {
     for (auto* q : {&parsing_, &clangQueue_, &ai_}) for (const char* k : {"parse:", "clang:", "review:"}) q->cancel(k + path);
-    { std::lock_guard l(mutex_); duplicates_.erase(path); reviewed_.erase(path); reviews_.erase(path); }
+    { std::lock_guard l(mutex_); duplicates_.erase(path); reviewed_.erase(path); reviews_.erase(path); nearby_.erase(path); }
     onContext(path, [this, path](std::stop_token) { if (context_) context_->removeFile(path); });
 }
 std::vector<Suggestion> AnalysisService::duplicateFindings(const analyzer::ParsedFile& f, const std::string& lang) const {
@@ -312,8 +312,32 @@ void AnalysisService::contextJob(const ProjectPtr& p, const ChangeEvent& e, cons
             if (core_.isCurrent(p)) deliver_(p, {Source::Rules, e.snapshot, std::move(found), Trigger::Pause, {e.firstLine, e.lastLine}});
         });
     });
+    if (core_.settings().realtimeCode && engine_.enabled()) refreshCompletionContext(e, parsed, st);
     if (plan.ranges.empty()) return;
     submitReview({p, parsed, e.trigger, plan, known});
+}
+
+void AnalysisService::refreshCompletionContext(const ChangeEvent& e, const analyzer::ParsedPtr& parsed, std::stop_token st) {
+    constexpr int kAround = 20;
+    constexpr std::size_t kTokens = 500;
+    const int line = std::max(1, e.cursorLine > 0 ? e.cursorLine : e.firstLine);
+    const auto* fn = parsed->functionAt(line);
+    const auto name = fn ? fn->qualified : std::string{};
+    {
+        // Cambiarlo costa una rilettura al modello: resta lo stesso finché si lavora nella stessa funzione.
+        std::lock_guard l(mutex_);
+        const auto it = nearby_.find(e.snapshot->path);
+        if (it != nearby_.end() && !it->second.text.empty() && it->second.function == name && nowSeconds() - it->second.at < 300) return;
+    }
+    auto text = buildContext(parsed, fn ? LineRange{fn->line, fn->endLine} : LineRange{std::max(1, line - kAround), line + kAround}, kTokens, st);
+    if (st.stop_requested()) return;
+    std::lock_guard l(mutex_);
+    nearby_[e.snapshot->path] = {name, std::move(text), nowSeconds()};
+}
+std::string AnalysisService::completionContext(const std::string& path) const {
+    std::lock_guard l(mutex_);
+    const auto it = nearby_.find(path);
+    return it == nearby_.end() ? std::string{} : it->second.text;
 }
 
 // --- AI Worker ------------------------------------------------------------------------------------------------------

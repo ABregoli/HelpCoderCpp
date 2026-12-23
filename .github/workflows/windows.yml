@@ -30,10 +30,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --timeout 180 -j 2
       # Anche con un test fallito: un solo giro mostra tutti i problemi.
-      - name: aggiorna.bat dai sorgenti presenti
-        if: ${{ !cancelled() && github.ref != 'refs/heads/main' }}
-        shell: cmd
-        run: aggiorna.bat /locale /silenzioso
       # Sul ramo principale si parte dalla versione precedente: deve scaricare e installare quella nuova.
       - name: aggiorna.bat da GitHub
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
@@ -42,6 +38,12 @@ jobs:
           git reset --hard HEAD~1 || exit /b 1
           call aggiorna.bat /silenzioso || exit /b 1
           for /f %%H in ('git rev-parse HEAD') do if not "%%H"=="%GITHUB_SHA%" exit /b 1
+      - name: aggiorna.bat dai sorgenti presenti, con l'estensione per Visual Studio
+        if: ${{ !cancelled() }}
+        shell: cmd
+        run: |
+          call aggiorna.bat /locale /silenzioso || exit /b 1
+          dir /s /b "%LOCALAPPDATA%\Microsoft\VisualStudio\HelpCoder.VisualStudio.dll" || exit /b 1
       - name: Programma installato
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -63,20 +65,12 @@ jobs:
           name: HelpCoderCpp-windows-x64
           path: dist/HelpCoderCpp
 
+  # L'estensione per Visual Studio ha la propria verifica in visualstudio.yml.
   extensions:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Estensione VS Code
         run: node --test
         working-directory: extensions/vscode
-      - uses: microsoft/setup-msbuild@v2
-      - name: Estensione Visual Studio
-        run: msbuild HelpCoder.VisualStudio.csproj -restore -p:Configuration=Release -v:minimal
-        working-directory: extensions/visualstudio
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HelpCoder-VisualStudio
-          path: extensions/visualstudio/bin/Release/*.vsix
-          if-no-files-found: error

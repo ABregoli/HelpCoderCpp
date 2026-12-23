@@ -162,11 +162,26 @@ Per tornare indietro apri la scheda **Modifiche**, seleziona la riga e premi **R
 | Editor | Collegamento |
 | --- | --- |
 | Qualsiasi | Nessuna installazione: il programma legge i file quando li salvi |
+| Visual Studio 2022 | L'estensione la installa `aggiorna.bat`. Senza `aggiorna.bat` apri `extensions\visualstudio\HelpCoder.vsix` con un doppio clic, a Visual Studio chiuso |
 | VS Code | Copia `extensions\vscode` in `%USERPROFILE%\.vscode\extensions\helpcoder-cpp` e riavvia VS Code |
-| Visual Studio 2022 | Compila `extensions\visualstudio` (serve il carico di lavoro "Sviluppo di estensioni di Visual Studio") e apri il file `.vsix` prodotto |
 | CLion, Qt Creator, altri | Non c'è ancora un'estensione. Si può scrivere con il [protocollo documentato](PROTOCOLLO_EDITOR.md) |
 
 L'estensione trasmette il codice non salvato e la posizione del cursore, solo verso questo computer. Il file dev'essere dentro il progetto aperto in HelpCoderCpp.
+
+### Realtime code
+
+Con un editor collegato, il programma legge il codice mentre lo scrivi, anche non salvato. A ogni breve pausa propone come continuare: la proposta compare nel punto del cursore, semitrasparente, e può avere più righe. Non fa parte del file finché non l'accetti.
+
+| Azione | Tasti |
+| --- | --- |
+| Accetta | `Tab` |
+| Nascondi | `Esc` |
+| Accetta con l'elenco di IntelliSense aperto, in Visual Studio | `Ctrl+Alt+Invio` |
+| Ignora | Continua a scrivere |
+
+Quando l'elenco di IntelliSense è aperto, `Tab` ed `Esc` riguardano l'elenco.
+
+La modalità è attiva da subito e si accende o spegne con **Realtime code**, in alto nella dashboard, oppure in Impostazioni, scheda **Apprendimento e rete**. Serve il modello AI caricato e adatto al completamento, come tutti quelli della [tabella](#modello-ai). Le proposte passano davanti all'analisi in corso, che poi riprende da dove era. Se arrivano tardi, usa un modello più piccolo: per scrivere conta più la velocità.
 
 ### Suggerimenti nel codice
 

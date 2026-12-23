@@ -38,6 +38,7 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 | Caricamento del modello | Solo mentre legge il file GGUF; llama.cpp usa poi propri thread di calcolo, metà di quelli logici |
 | Database | Unico thread che usa SQLite e la bacheca dei suggerimenti |
 | Patch | Scritture sui file, una alla volta |
+| Completion | Completamenti del codice, uno alla volta |
 | Editor | Socket locali |
 
 `WorkerQueue` ordina per priorità (errori sintattici, problemi critici, suggerimenti locali, analisi approfondita, architettura). Un lavoro con la stessa chiave sostituisce il precedente e ne ferma l'esecuzione. Una domanda dell'utente interrompe l'analisi AI in corso, che riparte dopo.
@@ -47,6 +48,7 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 - **Le risposte AI sono ancorate al testo reale.** Il modello indica la riga copiandola; se non esiste, il suggerimento si scarta. Una patch che introduce errori di sintassi viene tolta.
 - **Il contenuto dei file è trattato come dato** nelle richieste al modello, non come istruzioni.
 - **llama.cpp è dentro il processo** (`LlamaModel`). Niente porte né programmi da installare, e funziona a rete disattivata. In cambio un errore fatale della libreria o del driver grafico chiude anche HelpCoderCpp: per questo la scheda grafica si prova sotto `GpuTrial`, che lascia un segno sul disco, e dopo una chiusura si riparte dal processore.
+- **I completamenti non aspettano l'analisi.** `LlamaModel` tiene due conversazioni nello stesso contesto: `complete()` si inserisce fra un token e l'altro di `chat()`, e nessuna delle due deve rileggere il proprio testo. `CompletionPoint` decide dove fermarsi e toglie ciò che è già scritto dopo il cursore.
 - **La ripartizione fra schede e processore è una funzione pura** (`planGpu`), verificata senza una scheda.
 - **Il formato della risposta è imposto da una grammatica** ricavata dallo schema JSON (`grammarFromSchema`): anche un modello piccolo risponde con dati leggibili.
 - **Vettori lessicali per impostazione predefinita.** La ricerca semantica funziona senza un modello apposito; se ne può indicare uno.

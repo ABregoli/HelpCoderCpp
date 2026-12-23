@@ -2,7 +2,7 @@
   "name": "helpcoder-cpp",
   "displayName": "HelpCoderCpp",
   "description": "Collega VS Code all'assistente C++ locale HelpCoderCpp.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "abregoli",
   "private": true,
   "license": "UNLICENSED",

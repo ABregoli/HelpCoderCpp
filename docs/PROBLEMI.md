@@ -61,6 +61,9 @@ Se il programma si chiude anche dopo aver aggiornato il driver, scegli **Solo pr
 
 | Sintomo | Che cosa fare |
 | --- | --- |
+| Realtime code non propone nulla | In alto **Motore AI** dev'essere pronto e il file dentro il progetto aperto. In mezzo a una riga già scritta non arrivano proposte |
+| Realtime code propone in ritardo | Scarica il modello 1.5B, più veloce, e controlla che **Motore AI** indichi `GPU` |
+| `aggiorna.bat` non installa l'estensione | Chiudi Visual Studio e apri `extensions\visualstudio\HelpCoder.vsix` con un doppio clic |
 | L'estensione non si collega | HelpCoderCpp dev'essere aperto, con **Consenti i collegamenti locali** e **Accetta il collegamento degli editor** attivi. In VS Code usa "HelpCoder: ricollega" |
 | Collegamento con gli editor non attivo | La porta può essere occupata: cambiala nelle impostazioni |
 | Il file non appartiene al progetto aperto | Apri in HelpCoderCpp la stessa cartella usata nell'editor |

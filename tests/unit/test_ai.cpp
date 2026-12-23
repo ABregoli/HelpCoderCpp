@@ -1,9 +1,12 @@
 // I server HTTP di questi test riproducono il protocollo di Ollama e llama.cpp; il modello vero è in test_ai_live.
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include "ai/completion.h"
 #include "ai/engine.h"
 #include "ai/local_http.h"
 #include "test_support.h"
@@ -191,4 +194,54 @@ TEST(LocalHttp, RefusedConnectionsAlwaysReturn) {
     for (const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(1); std::chrono::steady_clock::now() < end;) {
         try { http.get("/", {}); FAIL(); } catch (const AiError& e) { ASSERT_EQ(e.kind, AiError::Kind::Unreachable); }
     }
+}
+
+TEST(Completion, KeepsOnlyTheRestOfTheLine) {
+    const CompletionPoint call("    disegna(", ");\n}\n");
+    EXPECT_EQ(call.finish("x, y);\n    altro();\n"), "x, y");
+    EXPECT_EQ(call.finish("f(x), g[1]);"), "f(x), g[1]");
+    EXPECT_EQ(call.finish("\")\", y);"), "\")\", y");
+    EXPECT_TRUE(call.enough("x)"));
+    EXPECT_FALSE(call.enough("f(x)"));
+    EXPECT_EQ(CompletionPoint("int a = ", ";\n").finish("b + 1;"), "b + 1");
+    EXPECT_EQ(CompletionPoint("int a = b", ";\n").finish(";"), "");
+}
+TEST(Completion, StopsWhereTheBlockEnds) {
+    // La graffa della funzione c'è già: non va ripetuta.
+    const CompletionPoint inside("int f(int a) {\r\n    ", "\r\n}\r\n");
+    EXPECT_EQ(inside.before(), "int f(int a) {\n");
+    EXPECT_EQ(inside.finish("    if (a) {\n        return 1;\n    }\n    return 2;\n}\n\nint g() {"), "if (a) {\n        return 1;\n    }\n    return 2;");
+    EXPECT_TRUE(inside.enough("    return 1;\n}"));
+    EXPECT_FALSE(inside.enough("    if (a) {\n    }"));
+    // Qui invece manca.
+    EXPECT_EQ(CompletionPoint("int f(int a) {", "\n\nint g() {\n    return 0;\n}\n").finish("\n    return a;\n}\n\nvoid h();"), "\n    return a;\n}");
+    EXPECT_EQ(CompletionPoint("a();\n", "").finish("b();\n\nc();"), "b();");
+    std::string many;
+    for (int i = 0; i < 40; ++i) many += "x();\n";
+    EXPECT_EQ(std::ranges::count(CompletionPoint("a();\n", "").finish(many), '\n'), 11);
+}
+TEST(Completion, DoesNotRepeatTheFollowingLines) {
+    const CompletionPoint p("void f() {\n    int t = 0;\n    ", "\n\n    stampa(t);\n    return;\n}\n");
+    EXPECT_EQ(p.finish("    t += 1;\n    stampa(t);\n    return;"), "t += 1;");
+    EXPECT_EQ(p.finish("    stampa(t);\n    return;"), "");
+    EXPECT_EQ(p.finish("   \n"), "");
+}
+TEST(Completion, UsesTheApisOfTheServers) {
+    httplib::Server s;
+    json ollama, infill;
+    s.Post("/api/generate", [&](const httplib::Request& q, httplib::Response& r) { ollama = json::parse(q.body); r.set_content(R"({"response":"b;"})", "application/json"); });
+    s.Post("/infill", [&](const httplib::Request& q, httplib::Response& r) { infill = json::parse(q.body); r.set_content(R"({"content":"c;"})", "application/json"); });
+    const int port = s.bind_to_any_port("127.0.0.1");
+    std::jthread t([&] { s.listen_after_bind(); });
+    s.wait_until_ready();
+    ModelSettings m;
+    for (const char* b : {"ollama", "llamacpp"}) {
+        m.backend = b; m.urls[b] = "http://127.0.0.1:" + std::to_string(port); m.fast = "leggero";
+        AiEngine e;
+        e.configure(m, true);
+        EXPECT_EQ(e.complete({{}, "int a = ", "\n", "a.cpp", "struct S;", 32, {}}, {}), m.backend == "ollama" ? "b;" : "c;");
+    }
+    s.stop();
+    EXPECT_EQ(ollama["prompt"], "int a = "); EXPECT_EQ(ollama["suffix"], "\n"); EXPECT_EQ(ollama["model"], "leggero");
+    EXPECT_EQ(infill["input_prefix"], "int a = "); EXPECT_EQ(infill["input_extra"][0]["text"], "struct S;");
 }

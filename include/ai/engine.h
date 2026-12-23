@@ -81,6 +81,8 @@ public:
     ReviewResult review(const ReviewRequest& r, std::stop_token st) const;
     /// Restituisce il modello usato.
     std::string explain(const ExplainRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const;
+    /// Testo da inserire al cursore; vuoto se il modello non propone nulla di utile. Usa il modello leggero.
+    std::string complete(CompletionRequest r, std::stop_token st) const;
     /// Vettori semantici; vuoto se non è configurato un modello apposito.
     std::vector<std::vector<float>> embed(const std::vector<std::string>& texts, std::stop_token st) const;
     [[nodiscard]] std::string embeddingModel() const;
@@ -88,7 +90,8 @@ public:
 private:
     struct State { ModelSettings models; std::shared_ptr<IAiBackend> backend; BackendFactory::Endpoint endpoint; std::string error; bool enabled = false; };
     [[nodiscard]] State state() const;
-    /// Prova i modelli candidati finché uno risulta installato.
+    /// Chiama f con i modelli candidati finché uno risulta installato.
+    static void withModel(const State& s, ModelTier tier, const std::function<void(const std::string&)>& f);
     ChatResult ask(const State& s, ModelTier tier, ChatRequest req, const std::function<void(const std::string&)>& onChunk, std::stop_token st, std::string& used) const;
     BackendFactory factory_;
     mutable std::mutex mutex_;

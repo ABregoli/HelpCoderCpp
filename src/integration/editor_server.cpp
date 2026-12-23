@@ -14,7 +14,7 @@ namespace hc::integration {
 using nlohmann::json;
 using Clock = std::chrono::steady_clock;
 namespace {
-constexpr std::size_t kMaxMessage = 32u * 1024 * 1024, kMaxClients = 16;
+constexpr std::size_t kMaxMessage = 32u * 1024 * 1024, kMaxClients = 16, kMaxAround = 64u * 1024;
 std::string str(const json& j, const char* k) { const auto it = j.find(k); return it != j.end() && it->is_string() ? it->get<std::string>() : std::string{}; }
 std::int64_t integer(const json& j, const char* k) { const auto it = j.find(k); return it != j.end() && it->is_number_integer() ? it->get<std::int64_t>() : 0; }
 std::string wire(const json& j) { return j.dump(-1, ' ', false, json::error_handler_t::replace) + "\n"; }
@@ -89,6 +89,10 @@ void EditorServer::publish(const std::string& path, const std::vector<Suggestion
     }
     clients_.at(b->second.client).out += wire({{"type", "suggestions"}, {"path", b->second.rawPath}, {"items", std::move(items)}, {"inline", std::move(texts)}});
 }
+void EditorServer::completed(const CompletionQuery& q, const std::string& text) {
+    std::lock_guard lock(mutex_);
+    if (const auto c = clients_.find(q.client); c != clients_.end()) c->second.out += wire({{"type", "completion"}, {"id", q.id}, {"text", text}});
+}
 void EditorServer::finishEdits(const std::function<bool(const PendingEdit&)>& which, const std::string& error) {
     std::vector<EditDone> done;
     {
@@ -153,6 +157,13 @@ void EditorServer::handle(std::int64_t id, Client& c, const std::string& line) {
         cb_.buffer(path, std::move(text), version, cursor);
     } else if (type == "cursor") cb_.cursor(path, cursor);
     else if (type == "analyze") cb_.analyze(path);
+    else if (type == "complete") {
+        // Bastano le righe vicine: il resto del progetto arriva dal contesto.
+        auto before = str(j, "before"), after = str(j, "after");
+        if (before.size() > kMaxAround) before.erase(0, before.size() - kMaxAround);
+        if (after.size() > kMaxAround) after.resize(kMaxAround);
+        if (cb_.complete) cb_.complete({id, integer(j, "id"), path, std::move(before), std::move(after)});
+    }
     else if (type == "accept" || type == "review" || type == "dismiss") {
         auto action = type == "accept" ? InlineAction::Apply : type == "review" ? InlineAction::Review : InlineAction::Dismiss;
         const auto suggestion = integer(j, "id");

@@ -77,6 +77,7 @@ I modelli si separano con `;`. `*` sostituisce qualunque testo dentro un nome, `
 | Consenti i collegamenti locali | Sì | No: nessun collegamento e nessun download. Il modello integrato funziona lo stesso |
 | Accetta il collegamento degli editor | Sì | |
 | Mostra i suggerimenti nel codice, in trasparenza | Sì | |
+| Realtime code: proponi il completamento mentre scrivi | Sì | Vedi la [guida](GUIDA.md#realtime-code). C'è anche un pulsante nella dashboard |
 | Porta per gli editor | 47831 | Da 1024 a 65535 |
 | Livello del log | info | trace, debug, info, warning, error, critical |
 

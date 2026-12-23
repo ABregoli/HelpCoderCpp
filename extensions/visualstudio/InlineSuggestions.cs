@@ -39,9 +39,10 @@ namespace HelpCoder.VisualStudio
     {
         [Import] internal Connection Connection = null;
         [Import] internal ITextDocumentFactoryService Documents = null;
+        [Import] internal RealtimeCompletionProvider Realtime = null;
 
         public void TextViewCreated(IWpfTextView view) => For(view);
-        public KeyProcessor GetAssociatedProcessor(IWpfTextView view) { var s = For(view); return s == null ? null : new Keys(s); }
+        public KeyProcessor GetAssociatedProcessor(IWpfTextView view) { var s = For(view); return s == null ? null : new Keys(s, Realtime.For(view)); }
 
         private InlineSuggestions For(IWpfTextView view)
         {
@@ -49,16 +50,20 @@ namespace HelpCoder.VisualStudio
             return view.Properties.GetOrCreateSingletonProperty(() => new InlineSuggestions(view, file.FilePath, Connection));
         }
 
-        /// <summary>Ctrl+Alt+Invio accetta, Ctrl+Alt+Backspace rifiuta il suggerimento sulla riga del cursore.</summary>
+        /// <summary>
+        /// Ctrl+Alt+Invio accetta il completamento in corso, anche con l'elenco di IntelliSense aperto, o altrimenti il
+        /// suggerimento sulla riga del cursore. Ctrl+Alt+Backspace rifiuta il suggerimento.
+        /// </summary>
         private sealed class Keys : KeyProcessor
         {
             private readonly InlineSuggestions suggestions;
-            public Keys(InlineSuggestions s) { suggestions = s; }
+            private readonly RealtimeCompletion completion;
+            public Keys(InlineSuggestions s, RealtimeCompletion c) { suggestions = s; completion = c; }
             public override void PreviewKeyDown(KeyEventArgs e)
             {
                 if (Keyboard.Modifiers != (ModifierKeys.Control | ModifierKeys.Alt)) return;
                 var key = e.Key == Key.System ? e.SystemKey : e.Key;
-                if (key == Key.Enter) e.Handled = suggestions.ActOnCaretLine(true);
+                if (key == Key.Enter) e.Handled = completion != null && completion.Accept() || suggestions.ActOnCaretLine(true);
                 else if (key == Key.Back) e.Handled = suggestions.ActOnCaretLine(false);
             }
         }

@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "core/settings.h"
@@ -31,6 +32,16 @@ struct ChatRequest {
     int maxTokens = 2048;
     std::string jsonSchema;  ///< se presente, la risposta deve rispettarlo
 };
+/// Completamento del codice fra before e after.
+struct CompletionRequest {
+    std::string model;
+    std::string before, after;
+    std::string file;      ///< nome da mostrare al modello
+    std::string context;   ///< altre parti utili del progetto; un backend può ignorarle
+    int maxTokens = 128;
+    /// Riceve il testo prodotto finora; true ferma il modello. I server esterni si fermano solo a maxTokens.
+    std::function<bool(std::string_view)> enough;
+};
 /// Dove gira il modello caricato.
 struct DeviceInfo {
     std::string text;   ///< frase per l'utente; vuota se il backend non lo sa
@@ -51,6 +62,8 @@ public:
     [[nodiscard]] virtual DeviceInfo device() const { return {}; }
     /// onChunk riceve il testo man mano che arriva; può essere vuota.
     virtual ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) = 0;
+    /// Completa il codice. Passa davanti a chat() se il backend lo permette. Lancia AiError se il modello non ne è capace.
+    virtual std::string complete(const CompletionRequest&, std::stop_token) { throw AiError(AiError::Kind::BadResponse, "Questo motore AI non completa il codice"); }
     /// Un vettore per ogni testo.
     virtual std::vector<std::vector<float>> embed(const std::string& model, const std::vector<std::string>& texts, std::stop_token st) = 0;
 };

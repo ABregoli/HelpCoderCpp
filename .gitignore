@@ -5,7 +5,10 @@
 CMakeUserPresets.json
 node_modules/
 *.vsix
+!/extensions/visualstudio/HelpCoder.vsix
 /HelpCoderCpp/
 /dist/
 extensions/visualstudio/bin/
 extensions/visualstudio/obj/
+extensions/visualstudio/pacchetto/bin/
+extensions/visualstudio/pacchetto/obj/

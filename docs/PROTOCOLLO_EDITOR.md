@@ -29,6 +29,7 @@ e riceve `{"type":"welcome","protocol":1,"project":"C:/progetto"}`. Con un token
 | `accept` | `path`, `id`, `version` | L'utente accetta un testo mostrato accanto al codice. |
 | `review` | `path`, `id` | L'utente chiede il confronto di un suggerimento. |
 | `dismiss` | `path`, `id` | L'utente rifiuta un suggerimento. |
+| `complete` | `id`, `path`, `before`, `after` | L'editor chiede come continuare nel punto del cursore. |
 | `editResult` | `id`, `ok`, `error` | Risposta ad `applyEdit`. |
 | `ping` | | Risponde `pong`. |
 
@@ -51,6 +52,15 @@ Lo stesso messaggio contiene `inline`, i testi da mostrare semitrasparenti a fin
 ```
 
 Con `complete` vero `text` mostra tutta la modifica, che riguarda una sola riga: l'editor può offrire "Accetta" e inviare `accept` con la versione del documento che l'utente sta vedendo. Il programma risponde con `applyEdit`. Con `complete` falso `text` è solo il titolo: l'editor offre il confronto e invia `review`. I testi non fanno mai parte del documento e spariscono quando la riga cambia.
+
+`completion` risponde a `complete`:
+
+```json
+{"type":"complete","id":12,"path":"…","before":"int m = maxOf(","after":");\n}\n"}
+{"type":"completion","id":12,"text":"first, second"}
+```
+
+`before` e `after` sono il testo intorno al cursore: bastano circa cento righe prima e sessanta dopo. Conviene far cambiare di rado la prima riga di `before`, per esempio ogni cinquanta, così il modello rilegge meno testo. `text` ha le righe separate da `\n` ed è vuoto se non c'è nulla da proporre. Una nuova richiesta annulla la precedente, che può restare senza risposta. L'editor mostra il testo solo se il documento e il cursore sono ancora quelli della richiesta, e lo inserisce solo se l'utente lo accetta.
 
 `applyEdit` arriva solo dopo l'approvazione dell'utente, nella dashboard o con `accept`:
 

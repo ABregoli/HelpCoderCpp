@@ -1,6 +1,6 @@
 # HelpCoderCpp
 
-Assistente C++ locale per Windows 11. Osserva il codice mentre lo scrivi, lo analizza con regole proprie, clang-tidy e un modello AI che gira sul tuo computer, e propone correzioni da una dashboard separata dall'editor. Nessuna riga di codice esce dal computer.
+Assistente C++ locale per Windows 11. Osserva il codice mentre lo scrivi, lo analizza con regole proprie, clang-tidy e un modello AI che gira sul tuo computer, propone correzioni da una dashboard separata dall'editor e completa il codice nel punto in cui stai scrivendo. Nessuna riga di codice esce dal computer.
 
 ![Dashboard](docs/immagini/dashboard.png)
 

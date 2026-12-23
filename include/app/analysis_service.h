@@ -37,6 +37,9 @@ public:
     void checkEngine();
     void queryGpus();
     void allowGpu() { engine_.allowGpu(); }
+    [[nodiscard]] const ai::AiEngine& engine() const { return engine_; }
+    /// Parti del progetto utili a completare il codice del file; vuoto finché non sono pronte.
+    [[nodiscard]] std::string completionContext(const std::string& path) const;
     void shutdown();
     /// Attende la fine di tutto il lavoro in corso (per i test).
     void drain();
@@ -53,6 +56,7 @@ private:
     void indexProject(const ProjectPtr& p, std::stop_token st);
     void refreshHabits(const ProjectPtr& p);
     std::string buildContext(const analyzer::ParsedPtr& parsed, LineRange r, std::size_t maxTokens, std::stop_token st);
+    void refreshCompletionContext(const ChangeEvent& e, const analyzer::ParsedPtr& parsed, std::stop_token st);
     /// Esegue f sul Context Thread, anche durante l'indicizzazione completa.
     void onContext(const std::string& key, std::function<void(std::stop_token)> f);
     void runUrgent();
@@ -74,6 +78,8 @@ private:
     std::map<std::string, Duplicates> duplicates_;
     std::map<std::string, std::string> reviewed_;         ///< file -> hash dell'ultima richiesta completata
     std::map<std::string, ReviewJob> reviews_;            ///< richieste non ancora concluse
+    struct Nearby { std::string function, text; std::int64_t at = 0; };
+    std::map<std::string, Nearby> nearby_;                ///< file -> contesto per i completamenti
     struct Urgent { std::function<void(std::stop_token)> run; std::stop_source stop; };
     std::map<std::string, Urgent> urgent_;
     std::string habits_;                                  ///< riassunto per il modello
