@@ -1,0 +1,37 @@
+name: Estensione Visual Studio
+
+on:
+  push:
+    branches: [main, 'prova/**']
+    paths: ['extensions/visualstudio/**', '.github/workflows/visualstudio.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visualstudio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extension:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Il pacchetto corrisponde ai sorgenti
+        run: python extensions/visualstudio/pacchetto/impacchetta.py --verifica
+      - uses: microsoft/setup-msbuild@v2
+      - name: Compila con Visual Studio
+        run: msbuild HelpCoder.VisualStudio.csproj -restore -p:Configuration=Release -v:minimal
+        working-directory: extensions/visualstudio
+      - name: Installa
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version '[17.0,18.0)' -latest -property installationPath
+          $p = Start-Process "$vs\Common7\IDE\VSIXInstaller.exe" -ArgumentList '/quiet', '/logFile:helpcoder-vsix.log', "`"$PWD\extensions\visualstudio\HelpCoder.vsix`"" -Wait -PassThru
+          if ($p.ExitCode) { Get-Content "$env:TEMP\helpcoder-vsix.log" -Tail 60; throw "VSIXInstaller: $($p.ExitCode)" }
+          Get-ChildItem "$env:LOCALAPPDATA\Microsoft\VisualStudio\17.0_*\Extensions" -Recurse -Filter HelpCoder* | Select-Object -ExpandProperty FullName
+      - name: Prova dentro Visual Studio
+        shell: powershell
+        run: extensions\visualstudio\prova\prova.ps1

@@ -3,4 +3,5 @@
 *.sln text eol=crlf
 *.png binary
 *.ico binary
+*.vsix binary
 third_party/sqlite/* linguist-vendored
