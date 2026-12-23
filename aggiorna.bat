@@ -73,6 +73,8 @@ if not "%CMAKE%"=="cmake" if not exist "%CMAKE%" (
 )
 
 echo [3/5] Compilo. La prima volta servono 20-40 minuti e la connessione per le librerie.
+rem Senza questa riga MSBuild resta in memoria dopo la compilazione e impedisce di installare l'estensione.
+set "MSBUILDDISABLENODEREUSE=1"
 "%CMAKE%" -S . -B build -G "Visual Studio 17 2022" -A x64 -DHC_BUILD_TESTS=OFF || goto :errore
 "%CMAKE%" --build build --config Release --parallel || goto :errore
 
@@ -94,7 +96,7 @@ if defined PAUSA tasklist /fi "imagename eq devenv.exe" 2>nul | find /i "devenv.
     echo Salva il lavoro e chiudi Visual Studio, poi premi un tasto per installare l'estensione.
     pause >nul
 )
-start "" /wait "%VSDIR%\Common7\IDE\VSIXInstaller.exe" /quiet "%VSIX%"
+start "" /wait "%VSDIR%\Common7\IDE\VSIXInstaller.exe" /quiet /logFile:helpcoder-estensione.log "%VSIX%"
 rem 1001: questa versione è già presente.
 if errorlevel 1 if not errorlevel 1001 goto :estensione
 if errorlevel 1002 goto :estensione
@@ -104,6 +106,7 @@ echo Installata.
 goto :fine
 :estensione
 echo Estensione non installata. Chiudi Visual Studio e apri questo file con un doppio clic: "%VSIX%"
+echo Dettagli in "%TEMP%\helpcoder-estensione.log"
 
 :fine
 echo.

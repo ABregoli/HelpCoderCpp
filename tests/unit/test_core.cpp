@@ -25,15 +25,18 @@ TEST(WorkerQueue, RespectsPriorityThenArrival) {
 }
 TEST(WorkerQueue, SameKeyCancelsRunningAndQueued) {
     WorkerQueue q("t");
-    std::atomic<bool> started = false, stopped = false;
+    std::atomic<bool> started = false, stopped = false, queued = false;
     std::atomic<int> executed = 0;
     q.submit(Priority::Local, "k", [&](std::stop_token st) {
         started = true;
         stopped = test::waitFor([&] { return st.stop_requested(); });
+        // Occupa il thread finché le altre due sono in coda: altrimenti la prima potrebbe partire prima che arrivi la seconda.
+        test::waitFor([&] { return queued.load(); });
     });
     ASSERT_TRUE(test::waitFor([&] { return started.load(); }));
     q.submit(Priority::Local, "k", [&](std::stop_token) { executed += 1; });
     q.submit(Priority::Local, "k", [&](std::stop_token) { executed += 10; });
+    queued = true;
     q.drain();
     EXPECT_TRUE(stopped);
     EXPECT_EQ(executed, 10);
