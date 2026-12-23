@@ -45,6 +45,12 @@ public:
 private:
     Messages() {
         llama_log_set([](ggml_log_level level, const char* text, void* self) { static_cast<Messages*>(self)->add(level, text); }, this);
+        // Vulkan lo avvia findGpus() quando serve.
+#ifdef _WIN32
+        _putenv_s("GGML_DISABLE_VULKAN", "1");
+#else
+        setenv("GGML_DISABLE_VULKAN", "1", 1);
+#endif
         llama_backend_init();
     }
     void add(ggml_log_level level, const char* text) {
@@ -105,30 +111,8 @@ ModelFacts readFacts(const std::string& file) {
     return f;
 }
 
-/// Schede che llama.cpp userebbe: quelle dedicate, oppure quella integrata se non ce ne sono.
-struct Gpu { std::string name; std::uint64_t free = 0; };
-Gpu findGpu() {
-    Gpu dedicated, integrated;
-    for (std::size_t i = 0; i < ggml_backend_dev_count(); ++i) {
-        auto* dev = ggml_backend_dev_get(i);
-        const auto type = ggml_backend_dev_type(dev);
-        if (type != GGML_BACKEND_DEVICE_TYPE_GPU && type != GGML_BACKEND_DEVICE_TYPE_IGPU) continue;
-        auto& g = type == GGML_BACKEND_DEVICE_TYPE_GPU ? dedicated : integrated;
-        std::size_t free = 0, total = 0;
-        ggml_backend_dev_memory(dev, &free, &total);
-        g.free += free;
-        g.name += (g.name.empty() ? "" : " + ") + std::string(ggml_backend_dev_description(dev));
-    }
-    return dedicated.name.empty() ? integrated : dedicated;
-}
 } // namespace
 
-int gpuLayers(std::uint64_t free, std::uint64_t model, std::uint64_t cachePerLayer, int layers) noexcept {
-    constexpr std::uint64_t kReserve = 768ull << 20;  // calcoli intermedi e schermo
-    if (layers <= 0 || free <= kReserve) return 0;
-    const auto total = static_cast<std::uint64_t>(layers) + 1;
-    return static_cast<int>(std::min(total, (free - kReserve) / (model / total + cachePerLayer + 1)));
-}
 std::size_t completeUtf8(std::string_view s) noexcept {
     // Si cerca l'inizio dell'ultimo carattere: è al massimo quattro byte prima della fine.
     for (std::size_t back = 1; back <= std::min<std::size_t>(4, s.size()); ++back) {
@@ -146,8 +130,12 @@ struct LlamaModel::Impl {
     explicit Impl(Options o) : options(std::move(o)) {}
 
     void load(std::stop_token st);
-    void open(const std::stop_token& st, const ModelFacts& facts, const Gpu& gpu, int layers);
-    void set(State s, std::string why, std::string where = {}) {
+    /// Lascia context vuoto se non riesce.
+    void open(const std::stop_token& st, const ModelFacts& facts, const std::vector<Gpu>& gpus, const GpuPlan& plan);
+    /// Una prima elaborazione vera: compila gli shader e mostra subito se la scheda funziona.
+    bool warmUp();
+    [[nodiscard]] DeviceInfo describe(const std::vector<Gpu>& gpus, const GpuPlan& plan, int layers) const;
+    void set(State s, std::string why, DeviceInfo where = {}) {
         { std::lock_guard l(mutex); state = s; error = std::move(why); device = std::move(where); }
         changed.notify_all();
     }
@@ -168,7 +156,8 @@ struct LlamaModel::Impl {
     mutable std::mutex mutex;              ///< stato, errore e dispositivo
     std::condition_variable_any changed;
     State state = State::Idle;
-    std::string error, device;
+    std::string error;
+    DeviceInfo device;
 
     std::timed_mutex running;              ///< i campi seguenti
     MemorySlot slot;                       ///< si rilascia dopo aver liberato il modello
@@ -182,14 +171,23 @@ struct LlamaModel::Impl {
     std::jthread loader;                   ///< ultimo: si ferma prima di distruggere il resto
 };
 
-void LlamaModel::Impl::open(const std::stop_token& st, const ModelFacts& facts, const Gpu& gpu, int layers) {
+void LlamaModel::Impl::open(const std::stop_token& st, const ModelFacts& facts, const std::vector<Gpu>& gpus, const GpuPlan& plan) {
     context.reset();
     pool.reset();
     model.reset();
     cached.clear();
     auto mp = llama_model_default_params();
-    std::array<ggml_backend_dev_t, 1> none{nullptr};
-    if (layers == 0) mp.devices = none.data();
+    std::vector<ggml_backend_dev_t> devices;
+    std::vector<float> split(llama_max_devices(), 0.0f);
+    for (const auto& share : plan.shares) {
+        if (devices.size() == split.size()) break;
+        split[devices.size()] = static_cast<float>(share.layers);
+        devices.push_back(gpus[share.gpu].device);
+    }
+    const int layers = plan.layers();
+    devices.push_back(nullptr);
+    mp.devices = devices.data();
+    mp.tensor_split = split.data();
     mp.n_gpu_layers = layers > facts.layers ? -1 : layers;
     mp.progress_callback = [](float, void* p) { return !static_cast<const std::stop_token*>(p)->stop_requested(); };
     mp.progress_callback_user_data = const_cast<std::stop_token*>(&st);
@@ -211,8 +209,27 @@ void LlamaModel::Impl::open(const std::stop_token& st, const ModelFacts& facts, 
     auto tp = ggml_threadpool_params_default(threads);
     pool.reset(ggml_threadpool_new(&tp));
     if (pool) llama_attach_threadpool(context.get(), pool.get(), nullptr);
-    log::get()->info("[AI] {} caricato: contesto {}, thread {}, livelli sulla scheda grafica {} di {} ({})", options.file, llama_n_ctx(context.get()), threads,
-                     std::min(layers, facts.layers), facts.layers, gpu.name.empty() ? "nessuna scheda" : gpu.name);
+    if (layers > 0 && !warmUp()) { context.reset(); pool.reset(); model.reset(); return; }
+    log::get()->info("[AI] {} caricato: contesto {}, thread {}, livelli sulla scheda grafica {} di {}", options.file, llama_n_ctx(context.get()), threads, std::min(layers, facts.layers), facts.layers);
+}
+bool LlamaModel::Impl::warmUp() {
+    try {
+        read(std::vector<llama_token>(kBatch / 4, 0));
+        const float* logits = llama_get_logits_ith(context.get(), -1);
+        const bool sound = logits && std::isfinite(logits[0]);
+        if (!sound) log::get()->warn("[AI] la scheda grafica non produce risultati validi");
+        llama_memory_clear(llama_get_memory(context.get()), true);
+        cached.clear();
+        return sound;
+    } catch (const std::exception& e) { log::get()->warn("[AI] prova sulla scheda grafica non riuscita: {}", e.what()); return false; }
+}
+DeviceInfo LlamaModel::Impl::describe(const std::vector<Gpu>& gpus, const GpuPlan& plan, int layers) const {
+    if (plan.shares.empty()) return {"Eseguito sul processore" + (plan.note.empty() ? "" : ": " + plan.note), "CPU", plan.failed};
+    std::string names;
+    for (const auto& s : plan.shares) names += (names.empty() ? "" : " e ") + gpus[s.gpu].name;
+    const auto n = plan.layers();
+    if (n >= layers) return {"Eseguito sulla scheda grafica " + names, "GPU"};
+    return {"Eseguito sulla scheda grafica " + names + " per " + std::to_string(n) + " livelli su " + std::to_string(layers) + ", il resto sul processore", "GPU+CPU"};
 }
 
 void LlamaModel::Impl::load(std::stop_token st) {
@@ -223,24 +240,35 @@ void LlamaModel::Impl::load(std::stop_token st) {
         if (!lock || !slot.acquire(st)) return;
         messages.clear();
         const auto started = std::chrono::steady_clock::now();
-        const auto gpu = findGpu();
         const auto tokens = static_cast<std::uint64_t>(facts.trainedContext > 0 ? std::min(options.contextSize, facts.trainedContext) : options.contextSize);
         const auto cache = facts.heads ? 4 * tokens * (facts.embedding / facts.heads) * facts.cacheHeads : 0;  // chiavi e valori a 16 bit
-        int layers = gpu.name.empty() ? 0 : gpuLayers(gpu.free, facts.bytes, cache, facts.layers);
-        open(st, facts, gpu, layers);
-        if (!context && layers > 0 && !st.stop_requested()) {
-            log::get()->warn("[AI] {} non basta per il modello, uso il processore: {}", gpu.name, messages.error());
-            messages.clear();
-            open(st, facts, gpu, layers = 0);
+        std::vector<Gpu> gpus;
+        GpuPlan plan;
+        std::unique_ptr<GpuTrial> trial;
+        if (options.device != kGpuNone && gpuSupported() && GpuTrial::failedBefore(options.gpuMarker)) {
+            plan.note = "l'ultima volta la scheda grafica ha chiuso il programma. Aggiorna il driver e riprova con Salva e carica, nelle impostazioni";
+            plan.failed = true;
+            log::get()->warn("[AI] {}", plan.note);
+        } else {
+            if (options.device != kGpuNone && gpuSupported()) { trial = std::make_unique<GpuTrial>(options.gpuMarker); gpus = findGpus(); }
+            for (const auto& g : gpus) log::get()->info("[AI] scheda grafica {}: {} MB liberi di {}", g.name, g.free >> 20, g.total >> 20);
+            plan = planGpu(gpus, options.device, {facts.bytes, cache, facts.layers});
         }
+        open(st, facts, gpus, plan);
+        if (!context && plan.layers() > 0 && !st.stop_requested()) {
+            log::get()->warn("[AI] caricamento sulla scheda grafica non riuscito, uso il processore: {}", messages.error());
+            messages.clear();
+            plan = {{}, "la scheda grafica non è riuscita a caricare il modello", true};
+            open(st, facts, gpus, plan);
+        }
+        trial.reset();
         if (st.stop_requested()) return;
         if (!context) {
             const auto cause = messages.error();
             throw AiError(Kind::NotStarted, "Il modello non è stato caricato" + (cause.empty() ? "" : ": " + cause) + ". Prova un modello più piccolo o un contesto ridotto");
         }
         log::get()->info("[AI] modello pronto in {} ms", std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
-        set(State::Ready, {}, layers == 0 ? "Eseguito sul processore" : layers >= facts.layers ? "Eseguito sulla scheda grafica " + gpu.name
-                              : "Eseguito sulla scheda grafica " + gpu.name + " per " + std::to_string(layers) + " livelli su " + std::to_string(facts.layers) + ", il resto sul processore");
+        set(State::Ready, {}, describe(gpus, plan, facts.layers));
     } catch (const std::exception& e) {
         log::get()->error("[AI] {}", e.what());
         set(State::Failed, util::sanitizeUtf8(e.what()));
@@ -397,7 +425,7 @@ LlamaModel::LlamaModel(Options o) : impl_(std::make_unique<Impl>(std::move(o))) 
 LlamaModel::~LlamaModel() = default;
 std::string LlamaModel::name() const { return util::fromPath(util::toPath(impl_->options.file).stem()); }
 bool LlamaModel::ready() const { std::lock_guard l(impl_->mutex); return impl_->state == Impl::State::Ready; }
-std::string LlamaModel::device() const { std::lock_guard l(impl_->mutex); return impl_->device; }
+DeviceInfo LlamaModel::device() const { std::lock_guard l(impl_->mutex); return impl_->device; }
 
 void LlamaModel::ensureLoaded(std::stop_token st, bool retry) {
     auto& m = *impl_;

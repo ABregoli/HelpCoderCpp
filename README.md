@@ -20,13 +20,13 @@ cd HelpCoderCpp
 aggiorna.bat /locale /avvia
 ```
 
-La prima compilazione scarica le librerie, fissate a versioni precise, e richiede 10-20 minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`.
+La prima compilazione scarica le librerie, fissate a versioni precise, e richiede 20-40 minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`.
 
 Per aggiornare chiudi il programma e fai doppio clic su `aggiorna.bat`. Impostazioni e memoria di apprendimento non vengono toccate.
 
 ## Primi passi
 
-1. In **Impostazioni**, scheda **Modello AI**, indica un file `.gguf` che hai già oppure scegli un modello e premi **Scarica…**. Per suggerimenti utili serve almeno la versione 7B, meglio con una [scheda grafica](docs/GUIDA.md#scheda-grafica). Senza modello restano attive le regole statiche e clang-tidy.
+1. In **Impostazioni**, scheda **Modello AI**, indica un file `.gguf` che hai già oppure scegli un modello e premi **Scarica…**. Per suggerimenti utili serve almeno la versione 7B, meglio con una [scheda grafica](docs/GUIDA.md#scheda-grafica) da almeno 6 GB. La scheda grafica viene usata da sola se c'è. Senza modello restano attive le regole statiche e clang-tidy.
 2. Premi **Apri progetto…** e scegli la cartella.
 3. Scrivi nel tuo editor. L'analisi parte dopo una pausa, alla chiusura di una funzione o con `F5`.
 4. Apri un suggerimento per leggere problema, motivo e soluzione. **Applica modifica** mostra il confronto: il file cambia solo dopo la tua approvazione, e si può ripristinare.

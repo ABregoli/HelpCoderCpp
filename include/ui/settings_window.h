@@ -14,10 +14,13 @@ public:
     void setModels(const std::vector<std::string>& models, const std::string& error);
     void setEngine(const AppStatus& s);
     void setDownload(const DownloadStatus& d);
+    /// Schede grafiche fra cui scegliere.
+    void setGpus(const std::vector<std::string>& names);
 private:
     struct Fields;
     void load(const Settings& s);
     [[nodiscard]] Settings collect() const;
+    void showDevices(const std::vector<std::string>& gpus, const std::string& chosen);
     void showBackend();     ///< mostra solo i campi del backend scelto
     void loadModel();
     void unloadModel();

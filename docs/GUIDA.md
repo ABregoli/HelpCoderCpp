@@ -22,7 +22,7 @@ cd HelpCoderCpp
 aggiorna.bat /locale /avvia
 ```
 
-Il repository è privato: Git chiede l'accesso a GitHub la prima volta. La prima compilazione scarica le librerie e richiede 10-20 minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`, dentro la cartella clonata.
+Il repository è privato: Git chiede l'accesso a GitHub la prima volta. La prima compilazione scarica le librerie e richiede 20-40 minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`, dentro la cartella clonata.
 
 ### Aggiornamento
 
@@ -59,15 +59,25 @@ Senza modello restano attive le [regole](REGOLE.md) e clang-tidy.
 
 ### Scheda grafica
 
-Il modello usa il processore, a meno che il programma sia stato compilato con il supporto alla scheda grafica. Per schede NVIDIA, AMD o Intel:
+Il programma usa da solo la scheda grafica, tramite Vulkan. Vanno bene le schede NVIDIA, AMD e Intel con il driver aggiornato: non serve installare altro. In alto, **Motore AI** indica `GPU`, `CPU` oppure `GPU+CPU`.
 
-```bat
-winget install KhronosGroup.VulkanSDK
-winget install Python.Python.3.13
-aggiorna.bat /locale
-```
+In **Impostazioni**, scheda **Modello AI**, l'opzione **Esegui il modello su** permette di scegliere:
 
-Apri un nuovo prompt dei comandi prima dell'ultima riga. `aggiorna.bat` trova Vulkan da solo; la prima volta impiega alcuni minuti in più. Se il modello non sta tutto nella memoria della scheda, il resto va sul processore. La scheda **Modello AI** indica dove è in esecuzione. Per CUDA vedi [Sviluppo](SVILUPPO.md#opzioni).
+- **Automatico**: la scheda con più memoria libera. Se il modello non ci sta tutto, il resto va su un'altra scheda dedicata, se c'è, e poi sul processore. La grafica integrata si usa solo se non ci sono schede dedicate.
+- **Solo processore**.
+- Una scheda precisa, se ce n'è più di una.
+
+La scelta vale dopo **Salva e carica**. Contano i GB della scheda grafica, non la RAM. Stime con il contesto predefinito:
+
+| Memoria della scheda | Esempio | Modello adatto |
+| --- | --- | --- |
+| 2 GB | GeForce MX450 | 1.5B, quasi tutto sulla scheda |
+| 6 GB | GeForce RTX 2060 | 7B, quasi tutto sulla scheda |
+| 12 GB o più | GeForce RTX 3060 | 14B |
+
+Una **Dimensione del contesto** più piccola lascia più spazio al modello. Il primo caricamento dopo l'avvio è più lento, perché prepara i calcoli per la scheda.
+
+Se un difetto del driver chiude il programma mentre carica il modello, all'avvio successivo HelpCoderCpp passa al processore e lo segnala. Aggiorna il driver e premi **Salva e carica** per riprovare.
 
 ### Ollama o un server esterno
 

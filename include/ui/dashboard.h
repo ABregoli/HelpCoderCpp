@@ -62,6 +62,7 @@ public:
     void onExplanation(std::int64_t id, const std::string& chunk, bool done) override;
     void onLearning(const LearningView&) override;
     void onModels(const std::vector<std::string>&, const std::string& error) override;
+    void onGpus(const std::vector<std::string>& names) override;
     void onDownload(const DownloadStatus&) override;
     void onNotice(Severity, const std::string&) override;
     void onProjectOpened(const std::string& root) override;

@@ -18,6 +18,9 @@ std::string_view toString(ModelTier) noexcept;
 /// Backend che carica un file GGUF nel programma con la libreria llama.cpp, senza server.
 inline constexpr std::string_view kLocalLlama = "llamacpp-local";
 
+/// Valori di ModelSettings::llamaDevice; ogni altro è il nome di una scheda grafica.
+inline constexpr std::string_view kGpuAuto = "auto", kGpuNone = "cpu";
+
 /// Contenuto di models.json.
 struct ModelSettings {
     std::string backend{kLocalLlama};                      ///< chiave registrata in BackendFactory
@@ -27,6 +30,7 @@ struct ModelSettings {
     std::string advanced = "qwen2.5-coder:14b";
     std::string embedding;                                 ///< vuoto = vettori lessicali calcolati localmente
     std::string llamaModel;                                ///< file .gguf caricato da kLocalLlama
+    std::string llamaDevice{kGpuAuto};                     ///< dove eseguirlo
     double temperature = 0.2;
     int contextSize = 8192;
     int maxOutputTokens = 2048;

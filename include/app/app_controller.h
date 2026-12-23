@@ -35,6 +35,8 @@ public:
     void updateSettings(const Settings& s) override;
     void queryModels(const ModelSettings& m) override { analysis_.queryModels(m); }
     void startEngine() override { analysis_.checkEngine(); }
+    void queryGpus() override { analysis_.queryGpus(); }
+    void allowGpu() override { analysis_.allowGpu(); }
     [[nodiscard]] std::vector<ModelOffer> modelOffers() const override { return downloads_.offers(); }
     void downloadModel(const std::string& id) override { downloads_.start(id); }
     void cancelDownload() override { downloads_.cancel(); }

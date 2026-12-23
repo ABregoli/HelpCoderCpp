@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "ai/backend.h"
+#include "ai/gpu.h"
 #include "core/settings.h"
 #include "core/types.h"
 
@@ -59,7 +60,7 @@ namespace protocol {
     std::vector<Suggestion> parseReview(const std::string& response, const ReviewRequest& r, int* discarded = nullptr);
 }
 
-struct EngineHealth { bool reachable = false; std::vector<std::string> models; std::string error; std::string device{}; };
+struct EngineHealth { bool reachable = false; std::vector<std::string> models; std::string error; DeviceInfo device{}; };
 
 /// Thread-safe. Le chiamate bloccano fino alla risposta.
 class AiEngine {
@@ -71,7 +72,12 @@ public:
     [[nodiscard]] bool enabled() const;
     [[nodiscard]] EngineHealth health(std::stop_token st = {}) const;
     [[nodiscard]] bool needsLoading() const;
-    [[nodiscard]] std::string device() const;
+    [[nodiscard]] DeviceInfo device() const;
+    /// Schede grafiche per il modello integrato. Vuoto se una prova precedente ha chiuso il programma.
+    [[nodiscard]] std::vector<Gpu> gpus() const;
+    /// Permette di usare di nuovo la scheda grafica dopo che una prova ha chiuso il programma. Se il modello caricato
+    /// l'aveva evitata per questo, alla prossima richiesta si ricarica.
+    void allowGpu();
     ReviewResult review(const ReviewRequest& r, std::stop_token st) const;
     /// Restituisce il modello usato.
     std::string explain(const ExplainRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const;

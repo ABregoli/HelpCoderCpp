@@ -18,6 +18,7 @@ Con **llama.cpp integrato**:
 | --- | --- |
 | File del modello (.gguf) | Si sceglie con **Sfoglia…** e si carica con **Salva e carica** |
 | Oppure scarica un modello | Vedi la [tabella dei modelli](GUIDA.md#modello-ai) |
+| Esegui il modello su | Automatico, Solo processore o una [scheda grafica](GUIDA.md#scheda-grafica) precisa |
 
 Con **Ollama** o **llama.cpp server già avviato**:
 

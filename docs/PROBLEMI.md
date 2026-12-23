@@ -35,17 +35,14 @@
 | Questa versione di Windows non comprende curl | Scarica il modello con il browser e selezionalo con **Sfoglia…** |
 | Server AI non raggiungibile | Riguarda Ollama e i server esterni: avvia il server e controlla l'indirizzo, poi **Verifica e leggi modelli** |
 | Modello non installato | Con Ollama: `ollama pull nome-del-modello` |
-| Le risposte sono lente | Senza scheda grafica è normale. Usa il modello 1.5B, oppure aggiungi il [supporto alla scheda](GUIDA.md#scheda-grafica) |
-| La scheda grafica non viene usata | Controlla la riga di stato nella scheda **Modello AI**. Installa Vulkan SDK e Python 3, poi esegui `aggiorna.bat /locale` |
+| Le risposte sono lente | Controlla **Motore AI**: con `CPU` è normale. Usa il modello 1.5B o una [scheda grafica](GUIDA.md#scheda-grafica) |
+| Eseguito sul processore: nessuna scheda grafica utilizzabile | Aggiorna il driver dal sito di NVIDIA, AMD o Intel. La scheda deve supportare Vulkan 1.2 |
+| Eseguito sul processore: la memoria libera di … non basta | Chiudi giochi e programmi grafici, scegli un modello più piccolo o riduci la **Dimensione del contesto** |
+| Eseguito sul processore: l'ultima volta la scheda grafica ha chiuso il programma | Aggiorna il driver e premi **Salva e carica** per riprovare |
+| Eseguito sul processore: la scheda grafica non è riuscita a caricare il modello | Di solito manca memoria sulla scheda. Riprova con **Salva e carica** |
+| Eseguito sul processore: questa versione del programma non usa la scheda grafica | È stato compilato senza Vulkan: esegui di nuovo `aggiorna.bat` con Internet attivo |
 
-Se il programma si chiude mentre carica il modello sulla scheda grafica, aggiorna il driver. Per tornare al solo processore apri "Developer Command Prompt for VS 2022" nella cartella clonata:
-
-```bat
-cmake -S . -B build -DHC_GPU=OFF
-aggiorna.bat /locale
-```
-
-La scelta resta valida anche per gli aggiornamenti successivi, finché non elimini la cartella `build`.
+Se il programma si chiude anche dopo aver aggiornato il driver, scegli **Solo processore** in **Esegui il modello su**: il driver Vulkan non viene più avviato.
 
 ## Suggerimenti e modifiche
 

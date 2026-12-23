@@ -19,6 +19,7 @@ struct Recorder final : IAppEvents {
     std::map<std::string, std::vector<Suggestion>> suggestions;
     std::vector<PatchPreview> previews; std::vector<PatchOutcome> outcomes; std::vector<DownloadStatus> downloads; std::vector<std::string> notices, models;
     std::string explanation; bool explained = false; int opened = 0;
+    std::vector<std::string> gpus; bool gpusKnown = false;
     template <class F> void set(F f) { std::lock_guard l(m); f(); }
     void onStatus(const AppStatus& s) override { set([&] { status = s; }); }
     void onSuggestions(const std::string& f, const std::vector<Suggestion>& v) override { set([&] { suggestions[f] = v; }); }
@@ -28,6 +29,7 @@ struct Recorder final : IAppEvents {
     void onExplanation(std::int64_t, const std::string& c, bool d) override { set([&] { explanation += c; explained = explained || d; }); }
     void onLearning(const LearningView& v) override { set([&] { learning = v; }); }
     void onModels(const std::vector<std::string>& v, const std::string&) override { set([&] { models = v; }); }
+    void onGpus(const std::vector<std::string>& n) override { set([&] { gpus = n; gpusKnown = true; }); }
     void onDownload(const DownloadStatus& s) override { set([&] { downloads.push_back(s); }); }
     void onNotice(Severity, const std::string& t) override { set([&] { notices.push_back(t); }); }
     void onProjectOpened(const std::string&) override { set([&] { ++opened; suggestions.clear(); }); }
@@ -196,12 +198,16 @@ TEST_F(AppTest, NetworkOffKeepsTheModelInsideTheProgram) {
     s.networkEnabled = false;
     s.models.backend = kLocalLlama;
     s.models.llamaModel = "/modelli/prova.gguf";
+    s.models.llamaDevice = "Scheda / prova & C.";
     SettingsStore(d.path() / "dati").save(s);
     script->reply = [](const auto&, auto) { return aiReply("    for (int i = 0; i <= 10; ++i) {", "    for (std::size_t i = 0; i < v.size(); ++i) {"); };
     start();
     write(kCode);
     EXPECT_TRUE(waitFor("Limite errato del ciclo"));
     EXPECT_EQ(app->editorPort(), 0);
+    EXPECT_EQ(app->settings().models.llamaDevice, "Scheda / prova & C.");
+    app->queryGpus();
+    EXPECT_TRUE(ui.eventually([&] { return ui.gpusKnown; }));
 }
 TEST_F(AppTest, NetworkOffMeansNoRequestsAndNoPort) {
     auto s = SettingsStore(d.path() / "dati").load();

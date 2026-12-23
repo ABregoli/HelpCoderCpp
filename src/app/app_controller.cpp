@@ -9,12 +9,15 @@
 
 namespace hc::app {
 using learning::FeedbackKind;
-namespace { constexpr std::int64_t kSnoozeSeconds = 3600; }
+namespace { 
+constexpr std::int64_t kSnoozeSeconds = 3600;
+ai::BackendFactory withStateDir(ai::BackendFactory f, const std::filesystem::path& dir) { f.setStateDir(dir); return f; }
+}
 
 AppController::AppController(AppPaths paths, IAppEvents& events, ai::BackendFactory factory)
     : core_(std::move(paths), events),
       board_(core_.store, [this](FeedbackKind k, const Suggestion& s, const std::string& f) { recordFeedback(k, s, f); }),
-      analysis_(core_, std::move(factory), [this](const ProjectPtr&, SuggestionBoard::Update u) { const auto path = u.snapshot->path; board_.update(std::move(u)); publish(path); }),
+      analysis_(core_, withStateDir(std::move(factory), core_.paths.data), [this](const ProjectPtr&, SuggestionBoard::Update u) { const auto path = u.snapshot->path; board_.update(std::move(u)); publish(path); }),
       editors_({[this](const std::string& p, std::string t, std::int64_t v, int c) { monitor_.updateBuffer(p, std::move(t), v, c); },
                 [this](const std::string& p) { monitor_.closeBuffer(p); },
                 [this](const std::string& p, int line) { monitor_.setCursor(p, line); },

@@ -35,6 +35,8 @@ public:
     void explain(const Suggestion& s, const std::string& question);
     void queryModels(const ModelSettings& m);
     void checkEngine();
+    void queryGpus();
+    void allowGpu() { engine_.allowGpu(); }
     void shutdown();
     /// Attende la fine di tutto il lavoro in corso (per i test).
     void drain();

@@ -71,7 +71,7 @@ void AnalysisService::checkEngine() {
     if (!engine_.enabled()) {
         const auto s = core_.settings();
         core_.status([&](AppStatus& st) {
-            st.engine = EngineState::Disabled; st.backend = m.backend; st.model.clear();
+            st.engine = EngineState::Disabled; st.backend = m.backend; st.model.clear(); st.engineDevice.clear();
             st.engineDetail = !s.aiEnabled ? "AI disattivata nelle impostazioni" : "Rete disattivata nelle impostazioni";
         });
         return;
@@ -80,15 +80,17 @@ void AnalysisService::checkEngine() {
         const auto now = engine_.models();
         if (engine_.needsLoading()) core_.status([&](AppStatus& s) {
             s.backend = now.backend; s.model = now.model(ModelTier::Medium);
-            s.engine = EngineState::Loading; s.engineDetail = "Caricamento del modello: può richiedere qualche minuto";
+            s.engineDevice.clear(); s.engine = EngineState::Loading; s.engineDetail = "Caricamento del modello: può richiedere qualche minuto";
         });
         const auto h = engine_.health(st);
         if (st.stop_requested()) return;
         core_.status([&](AppStatus& s) {
             s.backend = now.backend; s.model = now.model(ModelTier::Medium);
             s.engine = h.reachable && !h.models.empty() ? EngineState::Ready : EngineState::Offline;
-            s.engineDetail = !h.reachable ? h.error : h.models.empty() ? "Il server risponde ma non ha modelli installati" : now.inProcess() ? h.device : std::to_string(h.models.size()) + " modelli disponibili";
+            s.engineDevice = h.device.label;
+            s.engineDetail = !h.reachable ? h.error : h.models.empty() ? "Il server risponde ma non ha modelli installati" : now.inProcess() ? h.device.text : std::to_string(h.models.size()) + " modelli disponibili";
         });
+        if (h.reachable && h.device.failed) core_.events.onNotice(Severity::Warning, h.device.text);
         if (h.reachable || !now.inProcess()) return;
         // Un server esterno può essere spento di proposito; qui invece il caricamento dipende da HelpCoderCpp.
         { std::lock_guard l(mutex_); engineError_ = h.error; }
@@ -103,6 +105,14 @@ void AnalysisService::queryModels(const ModelSettings& m) {
         probe.configure(m, true);
         const auto h = probe.health(st);
         if (!st.stop_requested()) core_.events.onModels(h.models, h.error);
+    });
+}
+
+void AnalysisService::queryGpus() {
+    ai_.submit(Priority::Critical, "gpus", [this](std::stop_token) {
+        std::vector<std::string> names;
+        for (const auto& g : engine_.gpus()) names.push_back(g.name);
+        core_.events.onGpus(names);
     });
 }
 
@@ -386,7 +396,7 @@ void AnalysisService::review(const ReviewJob& job, std::stop_token st) {
             core_.store.recordAnalysis(job.project->id, {snap->path, "ai", std::string(toString(job.trigger)), model, nowSeconds(), duration, count, outcome});
             core_.refreshOverview();
         });
-        if (outcome == "ok") core_.status([&](AppStatus& s) { s.model = model; s.engine = EngineState::Ready; s.engineDetail = engine_.device(); });
+        if (outcome == "ok") core_.status([&](AppStatus& s) { s.model = model; s.engine = EngineState::Ready; const auto d = engine_.device(); s.engineDetail = d.text; s.engineDevice = d.label; });
         if (stop) break;
         if (part == static_cast<int>(parts) && outcome == "ok") { std::lock_guard l(mutex_); reviewed_[snap->path] = signature; }
     }

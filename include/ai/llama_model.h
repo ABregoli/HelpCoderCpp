@@ -8,6 +8,7 @@
 #include <string>
 
 #include "ai/backend.h"
+#include "ai/gpu.h"
 
 namespace hc::ai {
 /// Usa la scheda grafica se il programma è compilato con il suo supporto, altrimenti il processore.
@@ -18,6 +19,8 @@ public:
     struct Options {
         std::string file;        ///< modello .gguf
         int contextSize = 8192;  ///< token; ridotto al massimo previsto dal modello
+        std::string device{kGpuAuto};       ///< kGpuAuto, kGpuNone o il nome di una scheda
+        std::filesystem::path gpuMarker{};  ///< vedi GpuTrial; vuoto = nessuna protezione
     };
     /// Non carica nulla.
     explicit LlamaModel(Options o);
@@ -32,8 +35,7 @@ public:
     [[nodiscard]] bool ready() const;
     /// Nome del file senza estensione.
     [[nodiscard]] std::string name() const;
-    /// Dove gira il modello caricato, per l'utente.
-    [[nodiscard]] std::string device() const;
+    [[nodiscard]] DeviceInfo device() const;
     /// Carica il modello se serve, poi genera la risposta.
     ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st);
 private:
@@ -41,9 +43,6 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-/// Livelli da tenere sulla scheda grafica, da 0 a layers + 1 (l'ultimo è l'uscita), lasciando spazio per i calcoli.
-/// @param free memoria libera della scheda  @param model dimensione del file  @param cachePerLayer contesto di ogni livello
-int gpuLayers(std::uint64_t free, std::uint64_t model, std::uint64_t cachePerLayer, int layers) noexcept;
 /// Byte iniziali che formano caratteri UTF-8 completi: un token può finire a metà di un carattere.
 std::size_t completeUtf8(std::string_view s) noexcept;
 } // namespace hc::ai

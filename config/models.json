@@ -2,6 +2,7 @@
   "backend": "llamacpp-local",
   "contextSize": 8192,
   "llama": {
+    "device": "auto",
     "model": ""
   },
   "maxOutputTokens": 2048,

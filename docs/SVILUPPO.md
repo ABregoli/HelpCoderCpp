@@ -38,7 +38,7 @@ ctest --test-dir build --output-on-failure
 | Opzione CMake | Predefinito | Effetto |
 | --- | --- | --- |
 | `HC_BUILD_TESTS` | `ON` | Compila i test. `aggiorna.bat` li esclude |
-| `HC_GPU` | `AUTO` | `AUTO` usa Vulkan se trova Vulkan SDK e Python 3. `VULKAN`, `CUDA` (richiede il CUDA Toolkit) oppure `OFF` |
+| `HC_GPU` | `AUTO` | `AUTO` e `VULKAN` includono il supporto Vulkan, senza installare SDK. `CUDA` richiede il CUDA Toolkit. `OFF` usa solo il processore |
 | `HC_SANITIZE` | `OFF` | `address` o `thread`, con GCC e Clang |
 | `GGML_NATIVE` | `ON` | Di llama.cpp: ottimizza per il processore che compila. Con `OFF` il programma funziona anche su computer diversi |
 | `FETCHCONTENT_SOURCE_DIR_<NOME>` | | Usa sorgenti locali invece di scaricarli |
@@ -51,12 +51,15 @@ CMake le scarica a versioni fissate con l'identificativo del commit, in `cmake/D
 | --- | --- | --- |
 | FLTK | 1.4.5 | Interfaccia |
 | llama.cpp | b13623 | Modello AI nel processo |
+| Vulkan-Headers | 1.4.363.0 | Supporto alla scheda grafica |
 | tree-sitter, tree-sitter-cpp | 0.27.3, 0.23.4 | Analisi sintattica |
 | SQLite | inclusa in `third_party/sqlite` | Database |
 | spdlog | 1.17.0 | Log |
 | nlohmann/json | 3.12.0 | JSON |
 | cpp-httplib | 0.72.0 | Client HTTP verso i server locali |
 | GoogleTest | 1.18.0 | Test |
+
+Per Vulkan servono anche Shaderc, che llama.cpp scarica e compila da sé, e Python 3. Se Python manca, su Windows CMake ne scarica una copia dentro `build`, usata solo in compilazione. Il driver si cerca all'avvio del modello (`src/ai/vulkan/loader.cpp`): lo stesso eseguibile funziona anche dove Vulkan non c'è.
 
 L'eseguibile usa il runtime C++ statico e non richiede il pacchetto ridistribuibile di Visual C++.
 
@@ -102,6 +105,12 @@ set HC_LIVE_GGUF=C:\modelli\qwen2.5-coder-7b-instruct-q4_k_m.gguf
 ctest --test-dir build -C Release -R Live --output-on-failure
 ```
 
+Senza una scheda grafica il percorso Vulkan si prova con il driver software di Mesa:
+
+```sh
+GGML_VK_VISIBLE_DEVICES=0 HC_REQUIRE_GPU=1 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json build/tests/test_llama
+```
+
 Un nuovo file di test si registra in `tests/more_tests.cmake` con `hc_test(nome etichetta librerie…)`. L'estensione per VS Code si prova con `node --test` nella sua cartella. Se è definita `HELPCODER_FILE`, il test si collega al programma in esecuzione.
 
 Per lavorare senza toccare i propri dati imposta `HELPCODER_HOME` su una cartella vuota prima di avviare il programma.
@@ -113,7 +122,7 @@ Per lavorare senza toccare i propri dati imposta `HELPCODER_HOME` su una cartell
 - **build**: compila con Visual Studio 2022, esegue i test, prova `aggiorna.bat` e avvia il programma installato;
 - **extensions**: prova l'estensione per VS Code e compila quella per Visual Studio.
 
-Dalla pagina di ogni esecuzione riuscita si scaricano `HelpCoderCpp-windows-x64`, il programma pronto all'uso senza supporto alla scheda grafica, e `HelpCoder-VisualStudio`, il file `.vsix`. Un nuovo push interrompe l'esecuzione precedente dello stesso ramo.
+Dalla pagina di ogni esecuzione riuscita si scaricano `HelpCoderCpp-windows-x64`, il programma pronto all'uso, e `HelpCoder-VisualStudio`, il file `.vsix`. Un nuovo push interrompe l'esecuzione precedente dello stesso ramo.
 
 ## Aggiungere una regola
 

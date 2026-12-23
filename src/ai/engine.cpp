@@ -35,7 +35,7 @@ void AiEngine::configure(const ModelSettings& m, bool enabled) {
     s.models = m;
     s.enabled = enabled;
     if (enabled) {
-        s.endpoint = m.inProcess() ? BackendFactory::Endpoint{{}, 0, m.llamaModel, m.contextSize}
+        s.endpoint = m.inProcess() ? BackendFactory::Endpoint{{}, 0, m.llamaModel, m.contextSize, m.llamaDevice}
                                  : BackendFactory::Endpoint{m.url(), m.timeoutSeconds, {}, 0};
         const auto old = state();
         if (old.backend && old.models.backend == m.backend && old.endpoint == s.endpoint) s.backend = old.backend;
@@ -51,7 +51,21 @@ ModelSettings AiEngine::models() const { return state().models; }
 std::string AiEngine::embeddingModel() const { const auto s = state(); return s.enabled && s.backend ? s.models.model(ModelTier::Embedding) : std::string{}; }
 
 bool AiEngine::needsLoading() const { const auto s = state(); return s.enabled && s.backend && s.backend->needsLoading(); }
-std::string AiEngine::device() const { const auto s = state(); return s.backend ? s.backend->device() : std::string{}; }
+DeviceInfo AiEngine::device() const { const auto s = state(); return s.backend ? s.backend->device() : DeviceInfo{}; }
+std::vector<Gpu> AiEngine::gpus() const {
+    if (!gpuSupported() || GpuTrial::failedBefore(factory_.gpuMarker())) return {};
+    const GpuTrial trial(factory_.gpuMarker());
+    return findGpus();
+}
+void AiEngine::allowGpu() {
+    if (!GpuTrial::failedBefore(factory_.gpuMarker())) return;
+    GpuTrial::forget(factory_.gpuMarker());
+    auto s = state();
+    if (!s.backend || !s.models.inProcess()) return;
+    s.backend = factory_.create(s.models.backend, s.endpoint);
+    std::lock_guard lock(mutex_);
+    std::swap(state_, s);
+}
 
 EngineHealth AiEngine::health(std::stop_token st) const {
     const auto s = state();

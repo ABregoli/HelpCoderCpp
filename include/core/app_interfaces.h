@@ -18,6 +18,7 @@ struct AppStatus {
     std::string backend, model;
     EngineState engine = EngineState::Disabled;
     std::string engineDetail;   ///< spiegazione leggibile dello stato
+    std::string engineDevice;   ///< GPU, CPU, GPU+CPU; vuoto se non si sa
     std::string analysis;       ///< es. "Analisi AI di main.cpp"
     bool analyzing = false;
     double averageAiMs = 0;
@@ -92,6 +93,8 @@ public:
     virtual void onExplanation(std::int64_t suggestionId, const std::string& chunk, bool done) = 0;
     virtual void onLearning(const LearningView&) = 0;
     virtual void onModels(const std::vector<std::string>& models, const std::string& error) = 0;
+    /// Schede grafiche che il modello integrato può usare.
+    virtual void onGpus(const std::vector<std::string>& names) = 0;
     virtual void onDownload(const DownloadStatus&) = 0;
     virtual void onNotice(Severity, const std::string& text) = 0;
     /// Il progetto è cambiato: la UI elimina i dati di quello precedente.
@@ -121,6 +124,10 @@ public:
     virtual void queryModels(const ModelSettings&) = 0;
     /// Avvia il motore AI, o riprova dopo un errore, con le impostazioni salvate.
     virtual void startEngine() = 0;
+    /// Cerca le schede grafiche: la risposta arriva con onGpus.
+    virtual void queryGpus() = 0;
+    /// Riprova la scheda grafica anche se l'ultima volta ha chiuso il programma. Va seguita da startEngine() o updateSettings().
+    virtual void allowGpu() = 0;
     [[nodiscard]] virtual std::vector<ModelOffer> modelOffers() const = 0;
     /// Scarica un modello da Internet. Da chiamare solo dopo la conferma dell'utente.
     virtual void downloadModel(const std::string& id) = 0;

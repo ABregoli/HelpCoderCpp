@@ -127,14 +127,14 @@ private:
 /// llama.cpp come libreria: il file GGUF scelto dall'utente si carica in questo processo, senza rete.
 class LocalLlamaBackend final : public IAiBackend {
 public:
-    explicit LocalLlamaBackend(const BackendFactory::Endpoint& e) : model_({e.model, e.contextSize}) {}
+    explicit LocalLlamaBackend(const BackendFactory::Endpoint& e) : model_({e.model, e.contextSize, e.device, e.gpuMarker}) {}
     std::string name() const override { return std::string(kLocalLlama); }
     std::vector<std::string> listModels(std::stop_token st) override {
         model_.ensureLoaded(st, true);
         return {model_.name()};
     }
     bool needsLoading() const override { return !model_.ready(); }
-    std::string device() const override { return model_.device(); }
+    DeviceInfo device() const override { return model_.device(); }
     ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) override {
         return model_.chat(r, onChunk, st);
     }
@@ -154,6 +154,8 @@ BackendFactory::BackendFactory() {
 std::unique_ptr<IAiBackend> BackendFactory::create(const std::string& name, const Endpoint& e) const {
     const auto it = creators_.find(name);
     if (it == creators_.end()) throw AiError(AiError::Kind::Blocked, "Backend AI sconosciuto: " + name);
-    return it->second(e);
+    auto endpoint = e;
+    endpoint.gpuMarker = gpuMarker_;
+    return it->second(endpoint);
 }
 } // namespace hc::ai

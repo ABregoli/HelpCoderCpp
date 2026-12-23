@@ -78,9 +78,11 @@ struct SettingsWindow::Fields {
     std::array<Fl_Input_Choice*, 4> models;
     Fl_Box *modelStatus, *engineStatus, *downloadStatus;
     Fl_Input* llamaModel;
-    Fl_Choice* offer;
+    Fl_Choice *offer, *device;
+    std::vector<std::string> devices;                ///< valori di llamaDevice, nell'ordine del menu
     FlatButton* download;
     std::vector<ModelOffer> offers;
+    std::vector<std::string> gpus;
     bool downloading = false;
     std::vector<Fl_Widget*> remoteOnly, localOnly;   ///< campi alternativi, nello stesso spazio
     std::size_t shown = 0;
@@ -129,11 +131,12 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
         f.download = beside("Scarica…", [this] { downloadClicked(); });
         f.downloadStatus = note(30 + kLabel, p.y() - 6, w() - 70 - kLabel);
         p.skip(kRow - 8);
+        f.device = p.add<Fl_Choice>("Esegui il modello su", "Automatico: la scheda grafica con più memoria libera; quello che non ci sta va sul processore");
         auto* start = new FlatButton(30 + kLabel, p.y(), 130, 28, "Salva e carica", [this] { loadModel(); }, true);
         auto* stop = new FlatButton(30 + kLabel + 140, p.y(), 130, 28, "Libera memoria", [this] { unloadModel(); });
-        f.engineStatus = note(30 + kLabel, p.y() + 32, w() - 70 - kLabel, 44);
+        f.engineStatus = note(30 + kLabel, p.y() + 32, w() - 70 - kLabel, 52);
         f.engineStatus->align(FL_ALIGN_TOP_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP | FL_ALIGN_WRAP);
-        f.localOnly = {f.llamaModel, browseModel, f.offer, f.download, f.downloadStatus, start, stop, f.engineStatus};
+        f.localOnly = {f.llamaModel, browseModel, f.offer, f.download, f.downloadStatus, f.device, start, stop, f.engineStatus};
         p.back(bottom);
         p.skip(kRow + 4);
         f.temperature = p.add<Fl_Value_Slider>("Temperatura");
@@ -221,6 +224,7 @@ SettingsWindow::~SettingsWindow() = default;
 
 void SettingsWindow::open() {
     load(actions_.settings());
+    actions_.queryGpus();
     f_->modelStatus->copy_label("");
     show();
 }
@@ -234,6 +238,7 @@ void SettingsWindow::load(const Settings& s) {
     f.backend->value(static_cast<int>(f.shown));
     f.url->value(f.urls[kBackends[f.shown]].c_str());
     f.llamaModel->value(s.models.llamaModel.c_str());
+    showDevices(f.gpus, s.models.llamaDevice);
     showBackend();
     const std::array<const std::string*, 4> m{&s.models.fast, &s.models.medium, &s.models.advanced, &s.models.embedding};
     for (std::size_t i = 0; i < 4; ++i) f.models[i]->value(m[i]->c_str());
@@ -283,6 +288,7 @@ Settings SettingsWindow::collect() const {
     s.models.llamaModel = std::string(util::trim(f.llamaModel->value()));
     const std::array<std::string*, 4> m{&s.models.fast, &s.models.medium, &s.models.advanced, &s.models.embedding};
     for (std::size_t i = 0; i < 4; ++i) *m[i] = std::string(util::trim(f.models[i]->value() ? f.models[i]->value() : ""));
+    if (f.device->value() >= 0) s.models.llamaDevice = f.devices[static_cast<std::size_t>(f.device->value())];
     s.models.temperature = f.temperature->value();
     s.models.contextSize = static_cast<int>(f.context->value());
     s.models.maxOutputTokens = static_cast<int>(f.maxTokens->value());
@@ -347,10 +353,12 @@ void SettingsWindow::loadModel() {
     s.clamp();
     const auto old = actions_.settings();
     setNote(f_->engineStatus, "Caricamento in corso…");
+    actions_.allowGpu();
     actions_.updateSettings(s);
     f_->original = s;
     // Una configurazione cambiata ricarica già il modello.
     if (s.models == old.models && s.aiEnabled == old.aiEnabled && s.networkEnabled == old.networkEnabled) actions_.startEngine();
+    actions_.queryGpus();  // dopo un errore l'elenco può essere vuoto
 }
 void SettingsWindow::unloadModel() {
     f_->ai->value(0);
@@ -381,6 +389,30 @@ void SettingsWindow::setEngine(const AppStatus& s) {
     if (f_->engineStatus->label() && text == f_->engineStatus->label()) return;
     setNote(f_->engineStatus, text);
     f_->engineStatus->parent()->redraw();
+}
+void SettingsWindow::showDevices(const std::vector<std::string>& gpus, const std::string& chosen) {
+    auto& f = *f_;
+    f.gpus = gpus;
+    f.devices = {std::string(kGpuAuto), std::string(kGpuNone)};
+    f.device->clear();
+    f.device->add("Automatico");
+    f.device->add("Solo processore");
+    auto names = gpus;
+    // La scheda scelta resta nell'elenco anche se ora non risponde.
+    if (chosen != kGpuAuto && chosen != kGpuNone && std::find(names.begin(), names.end(), chosen) == names.end()) names.push_back(chosen);
+    for (const auto& n : names) {
+        if (std::find(f.devices.begin(), f.devices.end(), n) != f.devices.end()) continue;  // due schede uguali
+        // replace() non interpreta '/' e '&' come fa add().
+        const int i = f.device->add("-");
+        f.device->replace(i, util::replaceAll(n, "&", "&&").c_str());
+        f.devices.push_back(n);
+    }
+    f.device->value(static_cast<int>(std::find(f.devices.begin(), f.devices.end(), chosen) - f.devices.begin()));
+}
+void SettingsWindow::setGpus(const std::vector<std::string>& names) {
+    const auto i = static_cast<std::size_t>(std::max(0, f_->device->value()));
+    showDevices(names, f_->devices.empty() ? std::string(kGpuAuto) : f_->devices[i]);
+    f_->device->redraw();
 }
 void SettingsWindow::setDownload(const DownloadStatus& d) {
     auto& f = *f_;

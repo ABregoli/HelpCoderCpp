@@ -43,11 +43,12 @@ void HeaderPanel::paint() {
     if (!status_.currentFunction.empty()) file += "  ›  " + status_.currentFunction;
     const std::string project = status_.projectName.empty() ? "Nessun progetto" : status_.projectName;
     const std::string analysis = status_.analysis.empty() ? "In attesa" : status_.analysis;
+    const std::string engine = engineLabel(status_.engine) + (status_.engineDevice.empty() ? "" : " · " + status_.engineDevice);
     struct Cell { const char* title; std::string value; int weight; Fl_Color color; };
     std::vector<Cell> cells;
-    if (compact_) cells = {{"File", file, 4, t.text}, {"Motore AI", engineLabel(status_.engine), 3, engineColor(status_.engine)}, {"Analisi", analysis, 4, t.text}};
+    if (compact_) cells = {{"File", file, 4, t.text}, {"Motore AI", engine, 3, engineColor(status_.engine)}, {"Analisi", analysis, 4, t.text}};
     else cells = {{"Progetto", project, 4, t.text}, {"File analizzato", file, 6, t.text}, {"Modello AI", status_.model.empty() ? "–" : status_.model, 5, t.text},
-                  {"Motore AI", engineLabel(status_.engine), 4, engineColor(status_.engine)}, {"Analisi", analysis, 6, status_.analyzing ? t.accent : t.text},
+                  {"Motore AI", engine, 4, engineColor(status_.engine)}, {"Analisi", analysis, 6, status_.analyzing ? t.accent : t.text},
                   {"RAM", ram, 2, t.text}, {"CPU", cpu, 2, t.text}, {"Risposta media", avg, 3, t.text}};
     int total = 0;
     for (const auto& c : cells) total += c.weight;

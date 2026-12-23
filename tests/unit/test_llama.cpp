@@ -4,6 +4,9 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include <array>
+#include <cstdlib>
+
 #include "ai/engine.h"
 #include "ai/llama_model.h"
 #include "ai/model_download.h"
@@ -45,7 +48,8 @@ TEST_F(LlamaTest, LoadsAndAnswersInProcess) {
     // Più lunga di un blocco di lettura.
     const auto a = m.chat(ask("int x; // perché " + std::string(900, 'a')), [&](const std::string& c) { streamed += c; }, {});
     EXPECT_TRUE(m.ready());
-    EXPECT_FALSE(m.device().empty());
+    EXPECT_FALSE(m.device().text.empty());
+    EXPECT_FALSE(m.device().failed);
     EXPECT_EQ(streamed, a.text);
     EXPECT_GT(a.promptTokens, 900);
     EXPECT_GT(a.outputTokens, 0);
@@ -139,7 +143,7 @@ TEST_F(LlamaTest, EngineKeepsTheLoadedModel) {
     const auto h = e.health();
     ASSERT_TRUE(h.reachable) << h.error;
     EXPECT_EQ(h.models, std::vector<std::string>{"prova"});
-    EXPECT_FALSE(h.device.empty());
+    EXPECT_FALSE(h.device.text.empty());
     m.temperature = 0.7;
     e.configure(m, true);
     EXPECT_FALSE(e.needsLoading()) << "la temperatura non richiede di ricaricare il modello";
@@ -150,14 +154,104 @@ TEST_F(LlamaTest, EngineKeepsTheLoadedModel) {
     e.configure(m, false);
     EXPECT_FALSE(e.health().reachable);
 }
-TEST(LlamaParts, GpuLayersLeaveRoomForTheRest) {
-    constexpr std::uint64_t kGb = 1ull << 30;
-    EXPECT_EQ(gpuLayers(0, 5 * kGb, 0, 28), 0);
-    EXPECT_EQ(gpuLayers(24 * kGb, 5 * kGb, 20 << 20, 28), 29) << "ci sta tutto";
-    const int some = gpuLayers(4 * kGb, 9 * kGb, 40 << 20, 48);
+TEST_F(LlamaTest, ProcessorChoiceLeavesTheGpuAlone) {
+    const auto marker = d.path() / "prova";
+    LlamaModel m({file, 2048, std::string(kGpuNone), marker});
+    m.ensureLoaded({}, true);
+    EXPECT_EQ(m.device().label, "CPU");
+    EXPECT_EQ(m.device().text, "Eseguito sul processore");
+}
+TEST_F(LlamaTest, AvoidsTheGpuAfterItClosedTheProgram) {
+    if (!gpuSupported()) GTEST_SKIP() << "compilato senza supporto alla scheda grafica";
+    ModelSettings m;
+    m.backend = kLocalLlama; m.llamaModel = file;
+    BackendFactory factory;
+    factory.setStateDir(d.path());
+    util::writeFileAtomic(factory.gpuMarker(), "");
+    AiEngine e(factory);
+    e.configure(m, true);
+    auto h = e.health();
+    ASSERT_TRUE(h.reachable) << h.error;
+    EXPECT_TRUE(h.device.failed);
+    EXPECT_EQ(h.device.label, "CPU");
+    EXPECT_TRUE(e.gpus().empty());
+    EXPECT_TRUE(std::filesystem::exists(factory.gpuMarker())) << "vale finché l'utente non decide di riprovare";
+    e.allowGpu();
+    EXPECT_TRUE(e.needsLoading());
+    h = e.health();
+    ASSERT_TRUE(h.reachable) << h.error;
+    EXPECT_FALSE(h.device.failed) << h.device.text;
+    EXPECT_FALSE(std::filesystem::exists(factory.gpuMarker()));
+    e.allowGpu();
+    EXPECT_FALSE(e.needsLoading()) << "se non c'era nulla da riprovare il modello resta caricato";
+}
+/// Serve una scheda vera, o un driver software con GGML_VK_VISIBLE_DEVICES=0. HC_REQUIRE_GPU=1 vieta di saltarla.
+TEST_F(LlamaTest, GpuGivesTheSameAnswer) {
+    const auto gpus = findGpus();
+    if (gpus.empty()) {
+        if (std::getenv("HC_REQUIRE_GPU")) FAIL() << "nessuna scheda grafica";
+        GTEST_SKIP() << "nessuna scheda grafica";
+    }
+    std::array<std::string, 2> answers;
+    {
+        LlamaModel m({file, 2048, gpus.front().name, d.path() / "prova"});
+        answers[0] = m.chat(ask("int a = 1; " + std::string(700, 'b')), {}, {}).text;
+        EXPECT_EQ(m.device().label, "GPU") << m.device().text;
+        EXPECT_FALSE(std::filesystem::exists(d.path() / "prova"));
+    }
+    LlamaModel m({file, 2048, std::string(kGpuNone)});
+    answers[1] = m.chat(ask("int a = 1; " + std::string(700, 'b')), {}, {}).text;
+    EXPECT_EQ(answers[0], answers[1]);
+}
+namespace {
+constexpr std::uint64_t kMb = 1ull << 20, kGb = 1ull << 30;
+/// Qwen2.5-Coder con 8192 token di contesto.
+const ModelSize kSmall{1066 * kMb, 8 * kMb, 28}, kMedium{4466 * kMb, 16 * kMb, 28};
+const Gpu kRtx2060{"NVIDIA GeForce RTX 2060", 5500 * kMb, 6 * kGb}, kMx450{"NVIDIA GeForce MX450", 1850 * kMb, 2 * kGb}, kIntegrated{"Intel UHD", 8 * kGb, 8 * kGb, true};
+std::vector<int> layersOf(const GpuPlan& p) { std::vector<int> v; for (const auto& s : p.shares) v.push_back(s.layers); return v; }
+} // namespace
+TEST(GpuPlan, LayersLeaveRoomForTheRest) {
+    EXPECT_EQ(gpuLayers(0, {5 * kGb, 0, 28}), 0);
+    EXPECT_EQ(gpuLayers(24 * kGb, {5 * kGb, 20 * kMb, 28}), 29) << "ci sta tutto";
+    const int some = gpuLayers(4 * kGb, {9 * kGb, 40 * kMb, 48});
     EXPECT_GT(some, 5);
     EXPECT_LT(some, 20);
-    EXPECT_EQ(gpuLayers(8 * kGb, 5 * kGb, 0, 0), 0) << "modello senza dati sui livelli";
+    EXPECT_EQ(gpuLayers(8 * kGb, {5 * kGb, 0, 0}), 0) << "modello senza dati sui livelli";
+}
+TEST(GpuPlan, UsesOneGpuWhenTheModelFits) {
+    if (!gpuSupported()) GTEST_SKIP();
+    const auto p = planGpu({kMx450, kIntegrated, kRtx2060}, std::string(kGpuAuto), kSmall);
+    ASSERT_EQ(layersOf(p), std::vector<int>{29});
+    EXPECT_EQ(p.shares[0].gpu, 2u);
+}
+TEST(GpuPlan, SplitsWhatDoesNotFit) {
+    if (!gpuSupported()) GTEST_SKIP();
+    const auto alone = planGpu({kRtx2060}, std::string(kGpuAuto), kMedium);
+    ASSERT_EQ(alone.shares.size(), 1u);
+    EXPECT_GT(alone.layers(), 20);
+    EXPECT_LT(alone.layers(), 29);
+    const auto both = planGpu({kMx450, kRtx2060}, std::string(kGpuAuto), kMedium);
+    ASSERT_EQ(both.shares.size(), 2u);
+    EXPECT_EQ(both.shares[0].gpu, 1u) << "la parte più grande va alla scheda con più memoria";
+    EXPECT_EQ(both.shares[0].layers, alone.layers());
+    EXPECT_EQ(both.layers(), 29);
+    const auto laptop = planGpu({kIntegrated, kMx450}, std::string(kGpuAuto), kMedium);
+    ASSERT_EQ(laptop.shares.size(), 1u) << "con una scheda dedicata quella integrata non si usa";
+    EXPECT_EQ(laptop.shares[0].gpu, 1u);
+    EXPECT_GT(laptop.layers(), 0);
+}
+TEST(GpuPlan, FollowsTheChoiceAndExplains) {
+    if (!gpuSupported()) GTEST_SKIP();
+    const std::vector<Gpu> all{kRtx2060, kMx450, kIntegrated};
+    EXPECT_EQ(planGpu(all, kMx450.name, kMedium).shares.at(0).gpu, 1u);
+    EXPECT_EQ(planGpu(all, kIntegrated.name, kSmall).shares.at(0).gpu, 2u);
+    EXPECT_EQ(planGpu({kIntegrated}, std::string(kGpuAuto), kSmall).layers(), 29);
+    EXPECT_EQ(planGpu(all, std::string(kGpuNone), kSmall).layers(), 0);
+    EXPECT_NE(planGpu(all, "Altra", kSmall).note.find("Altra"), std::string::npos);
+    EXPECT_NE(planGpu({}, std::string(kGpuAuto), kSmall).note.find("driver"), std::string::npos);
+    auto full = kMx450;
+    full.free = 500 * kMb;
+    EXPECT_NE(planGpu({full}, std::string(kGpuAuto), kSmall).note.find("memoria"), std::string::npos);
 }
 TEST(LlamaParts, WaitsForWholeCharacters) {
     EXPECT_EQ(completeUtf8(""), 0u);

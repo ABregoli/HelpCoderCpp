@@ -46,7 +46,8 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 
 - **Le risposte AI sono ancorate al testo reale.** Il modello indica la riga copiandola; se non esiste, il suggerimento si scarta. Una patch che introduce errori di sintassi viene tolta.
 - **Il contenuto dei file è trattato come dato** nelle richieste al modello, non come istruzioni.
-- **llama.cpp è dentro il processo** (`LlamaModel`). Niente porte né programmi da installare, e funziona a rete disattivata. In cambio un errore fatale della libreria o del driver grafico chiude anche HelpCoderCpp.
+- **llama.cpp è dentro il processo** (`LlamaModel`). Niente porte né programmi da installare, e funziona a rete disattivata. In cambio un errore fatale della libreria o del driver grafico chiude anche HelpCoderCpp: per questo la scheda grafica si prova sotto `GpuTrial`, che lascia un segno sul disco, e dopo una chiusura si riparte dal processore.
+- **La ripartizione fra schede e processore è una funzione pura** (`planGpu`), verificata senza una scheda.
 - **Il formato della risposta è imposto da una grammatica** ricavata dallo schema JSON (`grammarFromSchema`): anche un modello piccolo risponde con dati leggibili.
 - **Vettori lessicali per impostazione predefinita.** La ricerca semantica funziona senza un modello apposito; se ne può indicare uno.
 - **clang-tidy sul codice non salvato** tramite un file system virtuale: il progetto non viene toccato. I soli header non vengono analizzati direttamente.

@@ -9,6 +9,7 @@
 | `%APPDATA%\HelpCoderCpp\backup\` | Copie dei file salvate prima di ogni modifica, divise per progetto |
 | `%APPDATA%\HelpCoderCpp\logs\` | Log, con rotazione a 5 MB |
 | `%APPDATA%\HelpCoderCpp\editor.json` | Porta e token per gli editor. Non condividerlo |
+| `%APPDATA%\HelpCoderCpp\scheda-grafica.prova` | C'è solo durante il caricamento sulla scheda grafica. Se resta, il programma si è chiuso in quel momento |
 | `%APPDATA%\HelpCoderCpp\scratch\` | File temporanei di clang-tidy |
 | `%LOCALAPPDATA%\HelpCoderCpp\models\` | Modelli scaricati dal programma |
 

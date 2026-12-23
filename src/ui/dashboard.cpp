@@ -431,6 +431,7 @@ void Dashboard::onExplanation(std::int64_t id, const std::string& chunk, bool) {
 }
 void Dashboard::onLearning(const LearningView& v) { dispatcher_.post([this, v] { learning_->setData(v); }); }
 void Dashboard::onModels(const std::vector<std::string>& m, const std::string& e) { dispatcher_.post([this, m, e] { settings_->setModels(m, e); }); }
+void Dashboard::onGpus(const std::vector<std::string>& n) { dispatcher_.post([this, n] { settings_->setGpus(n); }); }
 void Dashboard::onDownload(const DownloadStatus& d) {
     dispatcher_.post([this, d] {
         settings_->setDownload(d);

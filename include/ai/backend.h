@@ -1,6 +1,7 @@
 #pragma once
 /// @file backend.h
 /// Interfaccia astratta dei motori AI locali e registro delle implementazioni.
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -8,6 +9,8 @@
 #include <stop_token>
 #include <string>
 #include <vector>
+
+#include "core/settings.h"
 
 namespace hc::ai {
 
@@ -28,6 +31,12 @@ struct ChatRequest {
     int maxTokens = 2048;
     std::string jsonSchema;  ///< se presente, la risposta deve rispettarlo
 };
+/// Dove gira il modello caricato.
+struct DeviceInfo {
+    std::string text;   ///< frase per l'utente; vuota se il backend non lo sa
+    std::string label;  ///< GPU, CPU oppure GPU+CPU
+    bool failed = false;  ///< la scheda grafica era prevista ma non ha funzionato
+};
 struct ChatResult { std::string text; int promptTokens = 0, outputTokens = 0; bool truncated = false; };
 
 /// Backend AI. Le chiamate sono bloccanti e vanno eseguite sull'AI Worker (o sul Context Thread per embed).
@@ -39,8 +48,7 @@ public:
     [[nodiscard]] virtual std::vector<std::string> listModels(std::stop_token st) = 0;
     /// true se la prossima richiesta deve prima caricare il modello, operazione che può durare minuti.
     [[nodiscard]] virtual bool needsLoading() const { return false; }
-    /// Dove gira il modello caricato, per l'utente. Vuoto se il backend non lo sa.
-    [[nodiscard]] virtual std::string device() const { return {}; }
+    [[nodiscard]] virtual DeviceInfo device() const { return {}; }
     /// onChunk riceve il testo man mano che arriva; può essere vuota.
     virtual ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) = 0;
     /// Un vettore per ogni testo.
@@ -55,15 +63,21 @@ public:
         int timeoutSeconds = 180;
         std::string model{};         ///< file GGUF, solo per kLocalLlama
         int contextSize = 8192;      ///< idem: si decide al caricamento
+        std::string device{kGpuAuto};  ///< idem: kGpuAuto, kGpuNone o il nome di una scheda grafica
+        std::filesystem::path gpuMarker{};  ///< idem: vedi GpuTrial; lo riempie create()
         bool operator==(const Endpoint&) const = default;
     };
     using Creator = std::function<std::unique_ptr<IAiBackend>(const Endpoint&)>;
     /// Contiene già "ollama", "llamacpp" e kLocalLlama.
     BackendFactory();
     void add(const std::string& name, Creator c) { creators_[name] = std::move(c); }
+    /// Cartella in cui ricordare che la scheda grafica ha chiuso il programma. Vuota: non si ricorda.
+    void setStateDir(const std::filesystem::path& dir) { gpuMarker_ = dir / "scheda-grafica.prova"; }
+    [[nodiscard]] const std::filesystem::path& gpuMarker() const { return gpuMarker_; }
     /// Lancia AiError se il nome è sconosciuto o l'indirizzo non è locale.
     [[nodiscard]] std::unique_ptr<IAiBackend> create(const std::string& name, const Endpoint& e) const;
 private:
     std::map<std::string, Creator> creators_;
+    std::filesystem::path gpuMarker_;
 };
 } // namespace hc::ai

@@ -23,6 +23,6 @@
 La compilazione con Visual Studio 2022, i test e l'avvio del programma installato vengono verificati su Windows a ogni pubblicazione. Restano da provare:
 
 - un modello AI vero su Windows (su Linux è stato provato Qwen2.5-Coder 1.5B, solo con il processore);
-- una scheda grafica reale e la compilazione con Vulkan su Windows;
+- una scheda grafica reale: il supporto Vulkan è stato provato con un driver software;
 - modelli da 7B in su;
 - l'estensione dentro Visual Studio 2022, che finora è stata solo compilata.

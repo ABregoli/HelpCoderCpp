@@ -35,6 +35,8 @@ struct RecordedActions final : IAppActions {
     void clearLearning() override {}
     void resetPreferences() override {}
     void setProjectLearningExcluded(bool) override {}
+    void queryGpus() override {}
+    void allowGpu() override {}
     void startEngine() override { ++started; }
     std::vector<ModelOffer> modelOffers() const override { return {{"m", "Modello di prova", "nota", "https://esempio", "/modelli", 1000}}; }
     void downloadModel(const std::string&) override {}
