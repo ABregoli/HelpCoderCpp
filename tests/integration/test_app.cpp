@@ -73,11 +73,13 @@ struct AppTest : testing::Test {
         file = root + "/a.cpp";
         Settings s;
         s.clangTidyEnabled = false; s.debounceMs = 100; s.typingIntervalMs = 100; s.pollIntervalMs = 100; s.editorPort = 0;
+        s.models.backend = "ollama";
         SettingsStore(d.path() / "dati").save(s);
     }
     void start() {
         ai::BackendFactory f;
         f.add("ollama", [s = script](const ai::BackendFactory::Endpoint&) { return std::make_unique<FakeBackend>(s); });
+        f.add(std::string(kLocalLlama), [s = script](const ai::BackendFactory::Endpoint&) { return std::make_unique<FakeBackend>(s); });
         app = std::make_unique<app::AppController>(app::AppPaths{d.path() / "dati", d.path() / "nessuna"}, ui, f);
         app->start(root);
         ASSERT_TRUE(ui.eventually([&] { return ui.opened > 0; }));
@@ -189,6 +191,18 @@ TEST_F(AppTest, LearnsFromManualFixOnlyWhenEnabled) {
     app->clearLearning();
     EXPECT_TRUE(ui.eventually([&] { return ui.learning.feedback == 0; }));
 }
+TEST_F(AppTest, NetworkOffKeepsTheModelInsideTheProgram) {
+    auto s = SettingsStore(d.path() / "dati").load();
+    s.networkEnabled = false;
+    s.models.backend = kLocalLlama;
+    s.models.llamaModel = "/modelli/prova.gguf";
+    SettingsStore(d.path() / "dati").save(s);
+    script->reply = [](const auto&, auto) { return aiReply("    for (int i = 0; i <= 10; ++i) {", "    for (std::size_t i = 0; i < v.size(); ++i) {"); };
+    start();
+    write(kCode);
+    EXPECT_TRUE(waitFor("Limite errato del ciclo"));
+    EXPECT_EQ(app->editorPort(), 0);
+}
 TEST_F(AppTest, NetworkOffMeansNoRequestsAndNoPort) {
     auto s = SettingsStore(d.path() / "dati").load();
     s.networkEnabled = false;
@@ -198,7 +212,9 @@ TEST_F(AppTest, NetworkOffMeansNoRequestsAndNoPort) {
     ASSERT_TRUE(waitFor("delete-mismatch"));
     app->explain(ui.find(file, "delete-mismatch")->id, "");
     ASSERT_TRUE(ui.eventually([&] { return ui.explained; }));
-    app->queryModels({});
+    ModelSettings remote;
+    remote.backend = "ollama";
+    app->queryModels(remote);
     app->drain();
     EXPECT_EQ(script->calls, 0);
     EXPECT_TRUE(ui.models.empty());

@@ -1,9 +1,8 @@
 {
-  "backend": "ollama",
+  "backend": "llamacpp-local",
   "contextSize": 8192,
   "llama": {
-    "model": "",
-    "server": "llama-server"
+    "model": ""
   },
   "maxOutputTokens": 2048,
   "models": {

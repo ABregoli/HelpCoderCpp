@@ -10,7 +10,7 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 | `monitoring` | File modificati, buffer degli editor, scelta del momento dell'analisi |
 | `analyzer` | Tree-sitter, regole statiche e predittive, clang-tidy |
 | `context` | Indice del progetto, ricerca semantica, contesto per il modello |
-| `ai` | Interfaccia dei backend, Ollama, llama.cpp (anche avviato dal programma), download dei modelli, scelta del modello, richieste e risposte |
+| `ai` | Interfaccia dei backend, llama.cpp come libreria, Ollama e llama-server, download dei modelli, scelta del modello, richieste e risposte |
 | `learning` | Riscontri, preferenze, abitudini, dataset |
 | `patch` | Differenze, verifica, copia di sicurezza, applicazione, ripristino |
 | `integration` | Server locale per gli editor |
@@ -35,6 +35,7 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 | Clang | clang-tidy, che può durare secondi |
 | Context | Indice e recupero del contesto. Durante l'indicizzazione completa serve le richieste urgenti fra un file e l'altro |
 | AI | Una richiesta alla volta |
+| Caricamento del modello | Solo mentre legge il file GGUF; llama.cpp usa poi propri thread di calcolo, metà di quelli logici |
 | Database | Unico thread che usa SQLite e la bacheca dei suggerimenti |
 | Patch | Scritture sui file, una alla volta |
 | Editor | Socket locali |
@@ -45,6 +46,8 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 
 - **Le risposte AI sono ancorate al testo reale.** Il modello indica la riga copiandola; se non esiste, il suggerimento si scarta. Una patch che introduce errori di sintassi viene tolta.
 - **Il contenuto dei file è trattato come dato** nelle richieste al modello, non come istruzioni.
+- **llama.cpp è dentro il processo** (`LlamaModel`). Niente porte né programmi da installare, e funziona a rete disattivata. In cambio un errore fatale della libreria o del driver grafico chiude anche HelpCoderCpp.
+- **Il formato della risposta è imposto da una grammatica** ricavata dallo schema JSON (`grammarFromSchema`): anche un modello piccolo risponde con dati leggibili.
 - **Vettori lessicali per impostazione predefinita.** La ricerca semantica funziona senza un modello apposito; se ne può indicare uno.
 - **clang-tidy sul codice non salvato** tramite un file system virtuale: il progetto non viene toccato. I soli header non vengono analizzati direttamente.
 - **Le modifiche ai file aperti passano dall'editor**, che le rende annullabili e rifiuta quelle superate.
@@ -62,4 +65,4 @@ hc::app::AppController controller(paths, dashboard, factory);
 
 ## Prove con un modello reale
 
-`test_ai_live` si attiva con `HC_LIVE_OLLAMA` o `HC_LIVE_LLAMACPP` (indirizzo del server) e `HC_LIVE_MODEL`. Le altre prove usano server simulati. `extensions/vscode/test` prova l'estensione contro il programma in esecuzione se è definita `HELPCODER_FILE`.
+`test_ai_live` si attiva con `HC_LIVE_GGUF` (file da caricare nel programma), oppure con `HC_LIVE_OLLAMA` o `HC_LIVE_LLAMACPP` (indirizzo del server) e `HC_LIVE_MODEL`. Le altre prove usano server simulati e un modello GGUF minuscolo, creato al momento. `extensions/vscode/test` prova l'estensione contro il programma in esecuzione se è definita `HELPCODER_FILE`.

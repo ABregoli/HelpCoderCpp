@@ -439,7 +439,7 @@ void Dashboard::onDownload(const DownloadStatus& d) {
         if (d.path.empty()) return;
         // Come annunciato nella conferma, il modello scaricato diventa quello in uso.
         auto s = actions_->settings();
-        s.models.backend = kManagedLlama;
+        s.models.backend = kLocalLlama;
         s.models.llamaModel = d.path;
         s.aiEnabled = true;
         actions_->updateSettings(s);

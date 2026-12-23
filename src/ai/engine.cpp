@@ -35,14 +35,14 @@ void AiEngine::configure(const ModelSettings& m, bool enabled) {
     s.models = m;
     s.enabled = enabled;
     if (enabled) {
-        s.endpoint = m.managed() ? BackendFactory::Endpoint{{}, m.timeoutSeconds, m.llamaServer, m.llamaModel, m.contextSize}
-                                 : BackendFactory::Endpoint{m.url(), m.timeoutSeconds, {}, {}, 0};
+        s.endpoint = m.inProcess() ? BackendFactory::Endpoint{{}, 0, m.llamaModel, m.contextSize}
+                                 : BackendFactory::Endpoint{m.url(), m.timeoutSeconds, {}, 0};
         const auto old = state();
         if (old.backend && old.models.backend == m.backend && old.endpoint == s.endpoint) s.backend = old.backend;
         else try { s.backend = factory_.create(m.backend, s.endpoint); }
         catch (const AiError& e) { s.error = e.what(); log::get()->error("[AI] {}", e.what()); }
     }
-    // Lo stato precedente si distrugge fuori dal blocco: può dover chiudere llama-server.
+    // Lo stato precedente si distrugge fuori dal blocco: può dover liberare il modello.
     { std::lock_guard lock(mutex_); std::swap(state_, s); }
 }
 AiEngine::State AiEngine::state() const { std::lock_guard lock(mutex_); return state_; }
@@ -51,12 +51,13 @@ ModelSettings AiEngine::models() const { return state().models; }
 std::string AiEngine::embeddingModel() const { const auto s = state(); return s.enabled && s.backend ? s.models.model(ModelTier::Embedding) : std::string{}; }
 
 bool AiEngine::needsLoading() const { const auto s = state(); return s.enabled && s.backend && s.backend->needsLoading(); }
+std::string AiEngine::device() const { const auto s = state(); return s.backend ? s.backend->device() : std::string{}; }
 
 EngineHealth AiEngine::health(std::stop_token st) const {
     const auto s = state();
     if (!s.enabled) return {false, {}, "Motore AI disattivato"};
     if (!s.backend) return {false, {}, s.error};
-    try { return {true, s.backend->listModels(st), ""}; }
+    try { auto names = s.backend->listModels(st); return {true, std::move(names), "", s.backend->device()}; }
     catch (const std::exception& e) { return {false, {}, e.what()}; }
 }
 ChatResult AiEngine::ask(const State& s, ModelTier tier, ChatRequest req, const std::function<void(const std::string&)>& onChunk, std::stop_token st, std::string& used) const {

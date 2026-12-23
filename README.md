@@ -11,7 +11,8 @@ Servono:
 - Windows 10 o 11 a 64 bit
 - Visual Studio 2022 con "Sviluppo di applicazioni desktop con C++"
 - [Git](https://git-scm.com/download/win)
-- [Ollama](https://ollama.com/download) o [llama.cpp](https://github.com/ggml-org/llama.cpp/releases), per i suggerimenti AI
+
+Il motore AI, [llama.cpp](https://github.com/ggml-org/llama.cpp), è compilato dentro il programma: non c'è altro da installare.
 
 ```bat
 git clone https://github.com/ABregoli/HelpCoderCpp.git
@@ -19,7 +20,7 @@ cd HelpCoderCpp
 aggiorna.bat /locale /avvia
 ```
 
-La prima compilazione scarica le librerie, fissate a versioni precise, e richiede alcuni minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`.
+La prima compilazione scarica le librerie, fissate a versioni precise, e richiede 10-20 minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`.
 
 ### Aggiornamento
 
@@ -27,17 +28,28 @@ Doppio clic su `aggiorna.bat`: scarica l'ultima versione da GitHub, compila e in
 
 ### Modello AI
 
-#### Con llama.cpp, dal programma
-
-1. Installa llama.cpp: `winget install llama.cpp`.
-2. In **Impostazioni**, scheda **Modello AI**, scegli **llama.cpp, avviato da HelpCoderCpp**.
-3. Indica un file `.gguf` che hai già e premi **Salva e avvia**, oppure scegli un modello e premi **Scarica…**.
+1. In **Impostazioni**, scheda **Modello AI**, lascia **llama.cpp integrato**.
+2. Indica un file `.gguf` che hai già e premi **Salva e carica**, oppure scegli un modello e premi **Scarica…**.
 
 ![Impostazioni del modello](docs/immagini/modello-ai.png)
 
-Il download parte solo dopo la tua conferma, riprende se si interrompe e controlla l'impronta SHA-256 del file. I modelli finiscono in `%LOCALAPPDATA%\HelpCoderCpp\models`. HelpCoderCpp avvia `llama-server` su una porta locale e lo chiude all'uscita. Agli avvii successivi il modello si carica da solo. Se non parte, il motivo è in `%APPDATA%\HelpCoderCpp\logs\llama-server.log`.
+Il modello si carica nella memoria di HelpCoderCpp, senza server né porte di rete, e si ricarica da solo agli avvii successivi. **Libera memoria** lo toglie. Il download parte solo dopo la tua conferma, riprende se si interrompe e controlla l'impronta SHA-256 del file. I modelli finiscono in `%LOCALAPPDATA%\HelpCoderCpp\models`.
 
-#### Con Ollama
+I modelli da 1,5 miliardi di parametri sono veloci ma sbagliano spesso. Per suggerimenti utili serve almeno la versione 7B, meglio con una scheda grafica. Senza modello restano attive le regole statiche e clang-tidy.
+
+#### Scheda grafica
+
+Senza altri passaggi il modello usa il processore. Per usare una scheda NVIDIA, AMD o Intel:
+
+```bat
+winget install KhronosGroup.VulkanSDK
+winget install Python.Python.3.13
+aggiorna.bat /locale
+```
+
+`aggiorna.bat` li trova da solo e aggiunge il supporto Vulkan; la prima volta impiega alcuni minuti in più. Se il modello non sta tutto nella memoria della scheda, il resto va sul processore. Le impostazioni indicano dove è in esecuzione. Chi ha il CUDA Toolkit può scegliere CUDA configurando con `-DHC_GPU=CUDA`.
+
+#### In alternativa, Ollama o un server
 
 ```bat
 ollama pull qwen2.5-coder:1.5b
@@ -45,11 +57,9 @@ ollama pull qwen2.5-coder:7b
 ollama pull qwen2.5-coder:14b
 ```
 
-Il programma sceglie da solo: leggero per le verifiche rapide, medio per i bug, avanzato per l'architettura. Se ne hai installato uno solo, usa quello.
+Con Ollama il programma sceglie da solo: leggero per le verifiche rapide, medio per i bug, avanzato per l'architettura. Se ne hai installato uno solo, usa quello.
 
-Per un `llama-server` già attivo scegli **llama.cpp server già avviato**. Senza modello restano attive le regole statiche e clang-tidy.
-
-I modelli da 1,5 miliardi di parametri sono veloci ma sbagliano spesso. Per suggerimenti utili serve almeno la versione 7B, meglio con una scheda grafica.
+Per un `llama-server` già attivo scegli **llama.cpp server già avviato**.
 
 ## Uso
 

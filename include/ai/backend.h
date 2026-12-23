@@ -39,6 +39,8 @@ public:
     [[nodiscard]] virtual std::vector<std::string> listModels(std::stop_token st) = 0;
     /// true se la prossima richiesta deve prima caricare il modello, operazione che può durare minuti.
     [[nodiscard]] virtual bool needsLoading() const { return false; }
+    /// Dove gira il modello caricato, per l'utente. Vuoto se il backend non lo sa.
+    [[nodiscard]] virtual std::string device() const { return {}; }
     /// onChunk riceve il testo man mano che arriva; può essere vuota.
     virtual ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) = 0;
     /// Un vettore per ogni testo.
@@ -51,12 +53,12 @@ public:
     struct Endpoint {
         std::string url;
         int timeoutSeconds = 180;
-        std::string server{}, model{};   ///< solo per kManagedLlama
+        std::string model{};         ///< file GGUF, solo per kLocalLlama
         int contextSize = 8192;      ///< idem: si decide al caricamento
         bool operator==(const Endpoint&) const = default;
     };
     using Creator = std::function<std::unique_ptr<IAiBackend>(const Endpoint&)>;
-    /// Contiene già "ollama", "llamacpp" e kManagedLlama.
+    /// Contiene già "ollama", "llamacpp" e kLocalLlama.
     BackendFactory();
     void add(const std::string& name, Creator c) { creators_[name] = std::move(c); }
     /// Lancia AiError se il nome è sconosciuto o l'indirizzo non è locale.

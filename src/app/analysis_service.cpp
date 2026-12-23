@@ -51,7 +51,8 @@ void AnalysisService::open(const ProjectPtr& p) {
     if (p) contextQueue_.submit(Priority::Architectural, "index", [this, p](std::stop_token st) { indexProject(p, st); });
 }
 void AnalysisService::configure(const Settings& s) {
-    engine_.configure(s.models, s.aiEnabled && s.networkEnabled);
+    // Il modello caricato nel programma non apre collegamenti: funziona anche a rete disattivata.
+    engine_.configure(s.models, s.aiEnabled && (s.networkEnabled || s.models.inProcess()));
     { std::lock_guard l(mutex_); clangMissing_ = false; clangNote_.clear(); engineError_.clear(); reviewed_.clear(); }
     if (!engine_.enabled()) { ai_.cancel("review:"); std::lock_guard l(mutex_); reviews_.clear(); }
     if (!s.clangTidyEnabled) clangQueue_.cancel("");
@@ -71,7 +72,7 @@ void AnalysisService::checkEngine() {
         const auto s = core_.settings();
         core_.status([&](AppStatus& st) {
             st.engine = EngineState::Disabled; st.backend = m.backend; st.model.clear();
-            st.engineDetail = !s.networkEnabled ? "Rete disattivata nelle impostazioni" : "AI disattivata nelle impostazioni";
+            st.engineDetail = !s.aiEnabled ? "AI disattivata nelle impostazioni" : "Rete disattivata nelle impostazioni";
         });
         return;
     }
@@ -86,16 +87,16 @@ void AnalysisService::checkEngine() {
         core_.status([&](AppStatus& s) {
             s.backend = now.backend; s.model = now.model(ModelTier::Medium);
             s.engine = h.reachable && !h.models.empty() ? EngineState::Ready : EngineState::Offline;
-            s.engineDetail = !h.reachable ? h.error : h.models.empty() ? "Il server risponde ma non ha modelli installati" : std::to_string(h.models.size()) + " modelli disponibili";
+            s.engineDetail = !h.reachable ? h.error : h.models.empty() ? "Il server risponde ma non ha modelli installati" : now.inProcess() ? h.device : std::to_string(h.models.size()) + " modelli disponibili";
         });
-        if (h.reachable || !now.managed()) return;
-        // Un server esterno può essere spento di proposito; qui invece l'avvio dipende da HelpCoderCpp.
+        if (h.reachable || !now.inProcess()) return;
+        // Un server esterno può essere spento di proposito; qui invece il caricamento dipende da HelpCoderCpp.
         { std::lock_guard l(mutex_); engineError_ = h.error; }
         core_.events.onNotice(Severity::Warning, h.error);
     });
 }
 void AnalysisService::queryModels(const ModelSettings& m) {
-    if (m.managed()) { core_.events.onModels({m.model(ModelTier::Medium)}, {}); return; }
+    if (m.inProcess()) { core_.events.onModels({m.model(ModelTier::Medium)}, {}); return; }
     if (!core_.settings().networkEnabled) { core_.events.onModels({}, "Rete disattivata nelle impostazioni"); return; }
     ai_.submit(Priority::Critical, "models", [this, m](std::stop_token st) {
         ai::AiEngine probe(factory_);
@@ -385,7 +386,7 @@ void AnalysisService::review(const ReviewJob& job, std::stop_token st) {
             core_.store.recordAnalysis(job.project->id, {snap->path, "ai", std::string(toString(job.trigger)), model, nowSeconds(), duration, count, outcome});
             core_.refreshOverview();
         });
-        if (outcome == "ok") core_.status([&](AppStatus& s) { s.model = model; s.engine = EngineState::Ready; s.engineDetail.clear(); });
+        if (outcome == "ok") core_.status([&](AppStatus& s) { s.model = model; s.engine = EngineState::Ready; s.engineDetail = engine_.device(); });
         if (stop) break;
         if (part == static_cast<int>(parts) && outcome == "ok") { std::lock_guard l(mutex_); reviewed_[snap->path] = signature; }
     }

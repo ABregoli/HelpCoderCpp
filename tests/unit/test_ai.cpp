@@ -120,7 +120,7 @@ TEST(Router, ChoosesByComplexityAndFallsBack) {
     EXPECT_EQ(ModelRouter::choose(AiTask::BugReview, {40, 40, 0}), ModelTier::Advanced);
     EXPECT_EQ(ModelRouter::choose(AiTask::DeepReview, {1, 1, 0}), ModelTier::Advanced);
     ModelSettings m;
-    m.fast = "f"; m.medium = ""; m.advanced = "a";
+    m.backend = "ollama"; m.fast = "f"; m.medium = ""; m.advanced = "a";
     EXPECT_EQ(ModelRouter::candidates(m, ModelTier::Medium), (std::vector<std::string>{"f", "a"}));
 }
 TEST(Engine, FallsBackWhenModelIsMissingAndHonoursDisabled) {
@@ -136,7 +136,7 @@ TEST(Engine, FallsBackWhenModelIsMissingAndHonoursDisabled) {
     s.start();
     AiEngine e;
     ModelSettings m;
-    m.urls["ollama"] = s.url(); m.fast = "f"; m.medium = "m"; m.advanced = "a";
+    m.backend = "ollama"; m.urls["ollama"] = s.url(); m.fast = "f"; m.medium = "m"; m.advanced = "a";
     e.configure(m, true);
     const auto r = e.review(request("int f(int* p) {\n  return *p;\n}\n"), {});
     EXPECT_EQ(asked, (std::vector<std::string>{"m", "f"}));

@@ -67,7 +67,7 @@ if not "%CMAKE%"=="cmake" if not exist "%CMAKE%" (
     goto :errore
 )
 
-echo [3/4] Compilo. La prima volta servono alcuni minuti e la connessione per le librerie.
+echo [3/4] Compilo. La prima volta servono 10-20 minuti e la connessione per le librerie.
 "%CMAKE%" -S . -B build -G "Visual Studio 17 2022" -A x64 -DHC_BUILD_TESTS=OFF || goto :errore
 "%CMAKE%" --build build --config Release --parallel || goto :errore
 

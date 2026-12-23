@@ -20,7 +20,4 @@ hc_test(test_utils unit hc_utils)
 hc_test(test_core unit hc_core)
 hc_test(test_database unit hc_database)
 hc_test(test_diff unit hc_patch)
-# llama-server simulato: il comportamento dipende dal file "modello".
-add_executable(fake_llama_server fake_llama_server.cpp)
-target_link_libraries(fake_llama_server PRIVATE hc_httplib)
 include(more_tests.cmake OPTIONAL)

@@ -59,7 +59,7 @@ namespace protocol {
     std::vector<Suggestion> parseReview(const std::string& response, const ReviewRequest& r, int* discarded = nullptr);
 }
 
-struct EngineHealth { bool reachable = false; std::vector<std::string> models; std::string error; };
+struct EngineHealth { bool reachable = false; std::vector<std::string> models; std::string error; std::string device{}; };
 
 /// Thread-safe. Le chiamate bloccano fino alla risposta.
 class AiEngine {
@@ -71,6 +71,7 @@ public:
     [[nodiscard]] bool enabled() const;
     [[nodiscard]] EngineHealth health(std::stop_token st = {}) const;
     [[nodiscard]] bool needsLoading() const;
+    [[nodiscard]] std::string device() const;
     ReviewResult review(const ReviewRequest& r, std::stop_token st) const;
     /// Restituisce il modello usato.
     std::string explain(const ExplainRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const;

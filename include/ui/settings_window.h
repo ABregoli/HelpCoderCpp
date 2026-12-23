@@ -19,8 +19,8 @@ private:
     void load(const Settings& s);
     [[nodiscard]] Settings collect() const;
     void showBackend();     ///< mostra solo i campi del backend scelto
-    void startServer();
-    void stopServer();
+    void loadModel();
+    void unloadModel();
     void chooseFile(Fl_Input* target, const char* title, const char* filter);
     void downloadClicked();
     IAppActions& actions_;

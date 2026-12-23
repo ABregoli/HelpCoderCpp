@@ -15,26 +15,25 @@ namespace hc {
 enum class ModelTier { Fast, Medium, Advanced, Embedding };
 std::string_view toString(ModelTier) noexcept;
 
-/// Backend che avvia llama-server e carica un file GGUF, senza un server già attivo.
-inline constexpr std::string_view kManagedLlama = "llamacpp-local";
+/// Backend che carica un file GGUF nel programma con la libreria llama.cpp, senza server.
+inline constexpr std::string_view kLocalLlama = "llamacpp-local";
 
 /// Contenuto di models.json.
 struct ModelSettings {
-    std::string backend = "ollama";                       ///< chiave registrata in BackendFactory
+    std::string backend{kLocalLlama};                      ///< chiave registrata in BackendFactory
     std::map<std::string, std::string> urls{{"ollama", "http://127.0.0.1:11434"}, {"llamacpp", "http://127.0.0.1:8080"}};
     std::string fast = "qwen2.5-coder:1.5b";
     std::string medium = "qwen2.5-coder:7b";
     std::string advanced = "qwen2.5-coder:14b";
     std::string embedding;                                 ///< vuoto = vettori lessicali calcolati localmente
-    std::string llamaServer = "llama-server";              ///< programma o cartella che lo contiene; solo il nome = ricerca automatica
-    std::string llamaModel;                                ///< file .gguf caricato da kManagedLlama
+    std::string llamaModel;                                ///< file .gguf caricato da kLocalLlama
     double temperature = 0.2;
     int contextSize = 8192;
     int maxOutputTokens = 2048;
     int timeoutSeconds = 180;
 
-    [[nodiscard]] bool managed() const { return backend == kManagedLlama; }
-    /// Con kManagedLlama ogni livello usa il file caricato e non c'è un modello per la ricerca semantica.
+    [[nodiscard]] bool inProcess() const { return backend == kLocalLlama; }
+    /// Con kLocalLlama ogni livello usa il file caricato e non c'è un modello per la ricerca semantica.
     [[nodiscard]] std::string model(ModelTier t) const;
     [[nodiscard]] std::string url() const;
     bool operator==(const ModelSettings&) const = default;

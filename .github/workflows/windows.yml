@@ -22,7 +22,8 @@ jobs:
         with:
           fetch-depth: 2
       - name: Configura (Visual Studio 2022, x64)
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        # Il pacchetto deve funzionare anche su processori diversi da quello che lo compila.
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGGML_NATIVE=OFF
       - name: Compila
         run: cmake --build build --config Release --parallel
       - name: Test

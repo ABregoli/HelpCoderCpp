@@ -1,11 +1,12 @@
-// Prova con un modello vero. Si attiva con HC_LIVE_OLLAMA o HC_LIVE_LLAMACPP = indirizzo del server
-// e HC_LIVE_MODEL = nome del modello; senza queste variabili viene saltata.
+// Prova con un modello vero. Si attiva con HC_LIVE_GGUF = file da caricare nel programma, oppure con HC_LIVE_OLLAMA o
+// HC_LIVE_LLAMACPP = indirizzo del server e HC_LIVE_MODEL = nome del modello; senza queste variabili viene saltata.
 #include <gtest/gtest.h>
 
 #include <cstdlib>
 
 #include "ai/engine.h"
 #include "utils/logging.h"
+#include "utils/string_util.h"
 using namespace hc;
 using namespace hc::ai;
 
@@ -22,10 +23,11 @@ struct Live : testing::TestWithParam<const char*> {
     AiEngine engine;
     void SetUp() override {
         const std::string backend = GetParam();
-        const auto url = env(backend == "ollama" ? "HC_LIVE_OLLAMA" : "HC_LIVE_LLAMACPP");
-        if (url.empty()) GTEST_SKIP() << "server non indicato";
+        const auto target = env(backend == kLocalLlama ? "HC_LIVE_GGUF" : backend == "ollama" ? "HC_LIVE_OLLAMA" : "HC_LIVE_LLAMACPP");
+        if (target.empty()) GTEST_SKIP() << "modello o server non indicato";
         ModelSettings m;
-        m.backend = backend; m.urls[backend] = url;
+        m.backend = backend;
+        if (backend == kLocalLlama) m.llamaModel = target; else m.urls[backend] = target;
         m.fast = m.medium = m.advanced = env("HC_LIVE_MODEL");
         m.contextSize = 4096; m.maxOutputTokens = 700; m.timeoutSeconds = 170;
         log::setLevel("trace");
@@ -55,4 +57,4 @@ TEST_P(Live, ExplainsAndCanBeCancelled) {
     EXPECT_GT(text.size(), 60u);
     std::cout << text << "\n";
 }
-INSTANTIATE_TEST_SUITE_P(Backends, Live, testing::Values("ollama", "llamacpp"), [](const auto& i) { return std::string(i.param); });
+INSTANTIATE_TEST_SUITE_P(Backends, Live, testing::Values("ollama", "llamacpp", kLocalLlama.data()), [](const auto& i) { return util::replaceAll(i.param, "-", "_"); });

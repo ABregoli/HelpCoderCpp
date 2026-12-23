@@ -39,7 +39,7 @@ std::string_view toString(ModelTier t) noexcept {
 }
 
 std::string ModelSettings::model(ModelTier t) const {
-    if (managed()) return t == ModelTier::Embedding ? std::string{} : util::fromPath(util::toPath(llamaModel).stem());
+    if (inProcess()) return t == ModelTier::Embedding ? std::string{} : util::fromPath(util::toPath(llamaModel).stem());
     switch (t) {
         case ModelTier::Fast: return fast;
         case ModelTier::Medium: return medium;
@@ -151,7 +151,7 @@ Settings SettingsStore::load() {
         get(t, "fast", o.fast); get(t, "medium", o.medium);
         get(t, "advanced", o.advanced); get(t, "embedding", o.embedding);
     }
-    if (const auto l = m.value("llama", json::object()); l.is_object()) { get(l, "server", o.llamaServer); get(l, "model", o.llamaModel); }
+    if (const auto l = m.value("llama", json::object()); l.is_object()) { get(l, "model", o.llamaModel); }
     get(m, "temperature", o.temperature);
     get(m, "contextSize", o.contextSize);
     get(m, "maxOutputTokens", o.maxOutputTokens);
@@ -181,7 +181,7 @@ void SettingsStore::save(const Settings& s) const {
     const auto& m = s.models;
     const json k{{"backend", m.backend}, {"urls", m.urls},
                  {"models", {{"fast", m.fast}, {"medium", m.medium}, {"advanced", m.advanced}, {"embedding", m.embedding}}},
-                 {"llama", {{"server", m.llamaServer}, {"model", m.llamaModel}}},
+                 {"llama", {{"model", m.llamaModel}}},
                  {"temperature", m.temperature}, {"contextSize", m.contextSize},
                  {"maxOutputTokens", m.maxOutputTokens}, {"timeoutSeconds", m.timeoutSeconds}};
     util::writeFileAtomic(dir_ / "settings.json", j.dump(2) + "\n");
