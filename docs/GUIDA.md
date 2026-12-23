@@ -1,0 +1,214 @@
+# Guida all'uso
+
+- [Installazione](#installazione)
+- [Modello AI](#modello-ai)
+- [Primo progetto](#primo-progetto)
+- [Dashboard](#dashboard)
+- [Suggerimenti](#suggerimenti)
+- [Applicare una modifica](#applicare-una-modifica)
+- [Editor](#editor)
+- [Apprendimento](#apprendimento)
+- [clang-tidy](#clang-tidy)
+- [Riservatezza](#riservatezza)
+- [Disinstallazione](#disinstallazione)
+
+## Installazione
+
+Servono Windows 10 o 11 a 64 bit, Visual Studio 2022 con il carico di lavoro "Sviluppo di applicazioni desktop con C++" e [Git](https://git-scm.com/download/win).
+
+```bat
+git clone https://github.com/ABregoli/HelpCoderCpp.git
+cd HelpCoderCpp
+aggiorna.bat /locale /avvia
+```
+
+Il repository è privato: Git chiede l'accesso a GitHub la prima volta. La prima compilazione scarica le librerie e richiede 10-20 minuti. Il programma finisce in `HelpCoderCpp\HelpCoderCpp.exe`, dentro la cartella clonata.
+
+### Aggiornamento
+
+Chiudi il programma, anche dall'area di notifica, e fai doppio clic su `aggiorna.bat`. Impostazioni, modelli e memoria di apprendimento non vengono toccati.
+
+| Comando | Effetto |
+| --- | --- |
+| `aggiorna.bat` | Scarica l'ultima versione, compila e installa |
+| `aggiorna.bat /avvia` | Come sopra, poi avvia il programma |
+| `aggiorna.bat /locale` | Compila i sorgenti già presenti, senza scaricare la versione nuova |
+| `aggiorna.bat /silenzioso` | Non aspetta un tasto alla fine |
+
+Le opzioni si possono combinare. Se qualcosa non riesce, la versione installata resta quella di prima.
+
+## Modello AI
+
+Il motore [llama.cpp](https://github.com/ggml-org/llama.cpp) è dentro il programma. Serve soltanto un file di modello in formato GGUF.
+
+1. Apri **Impostazioni**, scheda **Modello AI**.
+2. Lascia **llama.cpp integrato** come backend.
+3. Indica un file `.gguf` che hai già e premi **Salva e carica**, oppure scegli un modello dall'elenco e premi **Scarica…**.
+
+![Impostazioni del modello](immagini/modello-ai.png)
+
+| Modello | Download | Memoria libera | Note |
+| --- | --- | --- | --- |
+| Qwen2.5-Coder 1.5B | 1,1 GB | circa 2 GB | Veloce, ma sbaglia spesso |
+| Qwen2.5-Coder 7B | 4,7 GB | circa 6 GB | Consigliato |
+| Qwen2.5-Coder 14B | 9,0 GB | circa 11 GB | Più preciso, lento senza scheda grafica |
+
+Il download parte solo dopo la tua conferma. Se si interrompe riprende da dove era arrivato, e alla fine il programma controlla l'impronta SHA-256. Il modello si ricarica da solo agli avvii successivi. **Libera memoria** lo toglie dalla RAM.
+
+Senza modello restano attive le [regole](REGOLE.md) e clang-tidy.
+
+### Scheda grafica
+
+Il modello usa il processore, a meno che il programma sia stato compilato con il supporto alla scheda grafica. Per schede NVIDIA, AMD o Intel:
+
+```bat
+winget install KhronosGroup.VulkanSDK
+winget install Python.Python.3.13
+aggiorna.bat /locale
+```
+
+Apri un nuovo prompt dei comandi prima dell'ultima riga. `aggiorna.bat` trova Vulkan da solo; la prima volta impiega alcuni minuti in più. Se il modello non sta tutto nella memoria della scheda, il resto va sul processore. La scheda **Modello AI** indica dove è in esecuzione. Per CUDA vedi [Sviluppo](SVILUPPO.md#opzioni).
+
+### Ollama o un server esterno
+
+Con **Ollama** servono i modelli già installati:
+
+```bat
+ollama pull qwen2.5-coder:1.5b
+ollama pull qwen2.5-coder:7b
+ollama pull qwen2.5-coder:14b
+```
+
+Il programma sceglie in base al lavoro: leggero per le verifiche rapide, medio per i bug e le spiegazioni, avanzato per l'analisi approfondita. Il codice molto complesso passa al modello superiore. Se ne manca uno, usa un altro di quelli indicati.
+
+Con **llama.cpp server già avviato** il programma si collega a un `llama-server` in esecuzione sullo stesso computer.
+
+## Primo progetto
+
+1. Premi **Apri progetto…** e scegli la cartella che contiene i sorgenti. Al prossimo avvio si riapre da solo. Si può anche passare la cartella come argomento: `HelpCoderCpp.exe C:\progetti\mio`.
+2. Attendi l'indicizzazione, visibile alla voce **Analisi**. Puoi già lavorare nel frattempo.
+3. Scrivi nel tuo editor. I suggerimenti compaiono nella dashboard.
+
+Vengono letti i file `.cpp`, `.cc`, `.cxx`, `.c`, `.ixx`, `.cppm`, gli header, `CMakeLists.txt` e `.cmake`. Le cartelle di compilazione e di librerie esterne sono [escluse](IMPOSTAZIONI.md#categorie-ed-esclusioni).
+
+L'analisi parte:
+
+- mentre scrivi, solo con le regole veloci e al massimo una volta ogni 2,5 secondi (serve un [editor collegato](#editor));
+- dopo una pausa di 0,9 secondi o alla chiusura di una funzione, con regole, clang-tidy e modello AI;
+- subito, con **Analizza ora** o `F5`.
+
+Senza un editor collegato il programma vede le modifiche quando salvi il file.
+
+## Dashboard
+
+![Dashboard](immagini/dashboard.png)
+
+| Zona | Contenuto |
+| --- | --- |
+| In alto | Progetto, file, modello, stato del motore AI e dell'analisi, RAM, CPU, tempo medio di risposta |
+| Al centro | **Codice** mostra il punto interessato, **Approfondimento** la spiegazione del modello |
+| Di lato | Elenco dei suggerimenti aperti |
+| In basso | **Errori**, **Avvisi**, **Miglioramenti**, **Statistiche**, **Storico** delle analisi, **Modifiche** applicate |
+
+La finestra ha tre modalità:
+
+- **Completa**: tutti i pannelli.
+- **Compatta**: solo suggerimenti e stato del motore.
+- **Riduci**: una piccola finestra mobile con lo stato e il numero di suggerimenti. Un clic riapre la modalità compatta.
+
+**In primo piano** la tiene sopra le altre finestre. Nelle impostazioni si aggancia a un bordo dello schermo o si sposta su un altro monitor. La chiusura la lascia nell'area di notifica; per uscire usa **Esci** dal menu dell'icona.
+
+## Suggerimenti
+
+Un clic apre il suggerimento con problema, motivo tecnico, codice interessato, soluzione, codice alternativo ed effetti collaterali.
+
+| Pulsante | Effetto |
+| --- | --- |
+| **Accetta** | Lo segna come utile. Non cambia il file |
+| **Rifiuta** | Lo toglie dall'elenco e lo registra come non gradito |
+| **Visualizza codice** | Mostra il punto nel file |
+| **Applica modifica** | Apre il confronto. È attivo solo se c'è una modifica pronta |
+| **Ignora per ora** | Lo nasconde per un'ora |
+| **Approfondisci** | Chiede al modello una spiegazione. Sotto puoi scrivere altre domande e premere **Chiedi** |
+
+La gravità va da **Info** a **Miglioramento**, **Avviso**, **Errore** e **Critico**. I suggerimenti del modello AI possono essere sbagliati: leggi sempre il motivo prima di accettare.
+
+## Applicare una modifica
+
+![Confronto](immagini/confronto.png)
+
+1. **Applica modifica** apre il confronto fra codice originale e proposto.
+2. **Accetta modifica** approva tutto. Per approvarne solo una parte clicca sui blocchi colorati e premi **Accetta selezione**.
+3. **Applica tutte le modifiche approvate** scrive nel file.
+
+Fino al terzo passaggio non cambia nulla. Prima di scrivere il programma verifica che il codice interessato sia ancora quello confrontato e salva una copia del file. Se il codice è cambiato, segnala il conflitto e non scrive.
+
+Se il file è aperto in un editor collegato, la modifica passa dall'editor: resta non salvata e si annulla con `Ctrl+Z`.
+
+Per tornare indietro apri la scheda **Modifiche**, seleziona la riga e premi **Ripristina la versione precedente**. Il ripristino si ferma se nel frattempo hai modificato il file, e indica dove si trova la copia.
+
+## Editor
+
+| Editor | Collegamento |
+| --- | --- |
+| Qualsiasi | Nessuna installazione: il programma legge i file quando li salvi |
+| VS Code | Copia `extensions\vscode` in `%USERPROFILE%\.vscode\extensions\helpcoder-cpp` e riavvia VS Code |
+| Visual Studio 2022 | Compila `extensions\visualstudio` (serve il carico di lavoro "Sviluppo di estensioni di Visual Studio") e apri il file `.vsix` prodotto |
+| CLion, Qt Creator, altri | Non c'è ancora un'estensione. Si può scrivere con il [protocollo documentato](PROTOCOLLO_EDITOR.md) |
+
+L'estensione trasmette il codice non salvato e la posizione del cursore, solo verso questo computer. Il file dev'essere dentro il progetto aperto in HelpCoderCpp.
+
+### Suggerimenti nel codice
+
+Con un editor collegato i suggerimenti compaiono anche a fine riga, semitrasparenti. Non fanno parte del file.
+
+![Suggerimenti in VS Code](immagini/suggerimenti-editor.png)
+
+| Azione | Tasti, con il cursore sulla riga |
+| --- | --- |
+| Accetta | `Ctrl+Alt+Invio` |
+| Rifiuta | `Ctrl+Alt+Backspace` |
+
+Gli stessi comandi compaiono passando il mouse. Si accettano così solo le modifiche di una riga, visibili per intero; per le altre si apre il confronto. In VS Code la tavolozza dei comandi contiene anche "HelpCoder: analizza il file corrente" e "HelpCoder: ricollega".
+
+I testi si disattivano con **Mostra i suggerimenti nel codice, in trasparenza**, in Impostazioni, scheda **Apprendimento e rete**.
+
+## Apprendimento
+
+Il programma ricorda come reagisci ai suggerimenti e ricava dal codice stile dei nomi, indentazione, librerie e costrutti preferiti. Queste informazioni ordinano i suggerimenti e accompagnano le richieste al modello.
+
+- Dopo circa tre rifiuti recenti una regola smette di comparire, se non l'hai anche accettata. Errori, problemi critici e suggerimenti del modello AI non vengono mai nascosti così.
+- I riscontri perdono peso con il tempo: dopo 90 giorni valgono la metà.
+- Una modifica fatta a mano conta come positiva solo se riproduce la proposta o risolve il problema. Completare una riga o cambiare altro codice non conta.
+
+La finestra **Apprendimento** mostra preferenze e riscontri recenti.
+
+| Pulsante | Effetto |
+| --- | --- |
+| **Escludi questo progetto** | Non registra più nulla per il progetto aperto |
+| **Esporta dataset…** | Scrive i file per un fine-tuning o LoRA, da eseguire a parte ([formato](DATI.md#dataset-per-il-fine-tuning)) |
+| **Azzera preferenze** | I riscontri passati non influenzano più i suggerimenti, ma restano esportabili |
+| **Elimina la memoria** | Cancella riscontri, esempi e preferenze di tutti i progetti. Non si può annullare |
+
+## clang-tidy
+
+Installa il componente "Strumenti Clang C++ per Windows" di Visual Studio: il programma lo trova da solo. Per risultati precisi serve `compile_commands.json`, che CMake crea con il generatore Ninja:
+
+```bat
+cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```
+
+Senza quel file clang-tidy può non trovare gli header; in quel caso restano visibili solo i suoi avvisi. Gli header non vengono analizzati da soli.
+
+## Riservatezza
+
+- Il codice non lascia il computer. I server AI ammessi sono solo `127.x.x.x`, `localhost` e `::1`.
+- Nessuna telemetria. Il programma accede a Internet solo per scaricare un modello, dopo la tua conferma.
+- Il codice generato non viene mai eseguito.
+- Vengono letti e modificati solo i file dentro la cartella del progetto.
+- **Consenti i collegamenti locali**, se disattivato, chiude ogni collegamento, compreso quello con gli editor. Il modello integrato continua a funzionare.
+- Il database e le copie di sicurezza contengono parti del tuo codice. Vedi [dove si trovano](DATI.md#cartelle).
+
+## Disinstallazione
+
+Chiudi il programma ed elimina la cartella clonata. Per togliere anche i dati elimina `%APPDATA%\HelpCoderCpp` (impostazioni, database, copie di sicurezza) e `%LOCALAPPDATA%\HelpCoderCpp` (modelli). Le estensioni si rimuovono dall'editor.

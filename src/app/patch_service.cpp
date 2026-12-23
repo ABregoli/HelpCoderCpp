@@ -19,7 +19,7 @@ void PatchService::preview(const Suggestion& s) {
         const auto next = patch::propose(now->text, s);
         if (!next) {
             core_.events.onNotice(Severity::Warning, s.hasPatch() ? "Il codice è cambiato dopo l'analisi: la modifica non è più applicabile. Analizza di nuovo il file."
-                                                                  : "Per questo suggerimento non c'è una modifica pronta: usa \"Chiedi approfondimento\".");
+                                                                  : "Per questo suggerimento non c'è una modifica pronta: usa \"Approfondisci\".");
             return;
         }
         { std::lock_guard l(mutex_); previews_[s.id] = {s, now->text, *next}; }

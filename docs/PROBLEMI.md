@@ -1,0 +1,77 @@
+# Soluzione dei problemi
+
+- [Installazione e aggiornamento](#installazione-e-aggiornamento)
+- [Modello AI](#modello-ai)
+- [Suggerimenti e modifiche](#suggerimenti-e-modifiche)
+- [Editor](#editor)
+- [Log](#log)
+
+## Installazione e aggiornamento
+
+| Messaggio o sintomo | Che cosa fare |
+| --- | --- |
+| Manca Git | Installalo da [git-scm.com](https://git-scm.com/download/win) e apri un nuovo prompt dei comandi |
+| Manca Visual Studio 2022 con il carico di lavoro… | Apri Visual Studio Installer e aggiungi "Sviluppo di applicazioni desktop con C++" |
+| Manca CMake | Aggiungi il componente "Strumenti CMake C++ per Windows" |
+| Ci sono modifiche locali non salvate in Git | Salvale con `git commit`, oppure compila quello che hai con `aggiorna.bat /locale` |
+| Aggiornamento non riuscito | Controlla la connessione e l'accesso a GitHub: il repository è privato. Succede anche con commit locali non presenti su GitHub |
+| HelpCoderCpp è aperto | Chiudilo con **Esci** dall'icona nell'area di notifica, poi esegui `aggiorna.bat /locale` |
+| La compilazione non trova una libreria | La prima volta serve Internet. Se il download si è interrotto elimina la cartella `build` e riprova |
+| HelpCoderCpp è già aperto | Può restare in esecuzione una sola copia: cercala nell'area di notifica |
+
+## Modello AI
+
+| Messaggio o sintomo | Che cosa fare |
+| --- | --- |
+| Scegli il file del modello (.gguf)… | Indica un file o scaricane uno in **Impostazioni**, scheda **Modello AI** |
+| File del modello non trovato | Il file è stato spostato o cancellato: sceglilo di nuovo |
+| Il file scelto non è un modello GGUF | Servono modelli in formato GGUF. I file `.safetensors` non vanno bene |
+| Il file del modello è danneggiato o incompleto | Scaricalo di nuovo |
+| Il modello non è stato caricato | Prova un modello più piccolo o riduci la **Dimensione del contesto**: di solito manca memoria |
+| Il codice da analizzare supera il contesto del modello | Aumenta la **Dimensione del contesto** |
+| Il modello non ha restituito una risposta strutturata | Capita con i modelli piccoli. L'analisi successiva riprova; un modello 7B sbaglia meno |
+| Scaricamento interrotto | Premi di nuovo **Scarica…**: riprende da dove era arrivato |
+| Il file scaricato non corrisponde al modello pubblicato | Il file è stato eliminato: scaricalo di nuovo |
+| Questa versione di Windows non comprende curl | Scarica il modello con il browser e selezionalo con **Sfoglia…** |
+| Server AI non raggiungibile | Riguarda Ollama e i server esterni: avvia il server e controlla l'indirizzo, poi **Verifica e leggi modelli** |
+| Modello non installato | Con Ollama: `ollama pull nome-del-modello` |
+| Le risposte sono lente | Senza scheda grafica è normale. Usa il modello 1.5B, oppure aggiungi il [supporto alla scheda](GUIDA.md#scheda-grafica) |
+| La scheda grafica non viene usata | Controlla la riga di stato nella scheda **Modello AI**. Installa Vulkan SDK e Python 3, poi esegui `aggiorna.bat /locale` |
+
+Se il programma si chiude mentre carica il modello sulla scheda grafica, aggiorna il driver. Per tornare al solo processore apri "Developer Command Prompt for VS 2022" nella cartella clonata:
+
+```bat
+cmake -S . -B build -DHC_GPU=OFF
+aggiorna.bat /locale
+```
+
+La scelta resta valida anche per gli aggiornamenti successivi, finché non elimini la cartella `build`.
+
+## Suggerimenti e modifiche
+
+| Messaggio o sintomo | Che cosa fare |
+| --- | --- |
+| Non compare nessun suggerimento | Controlla che il progetto sia aperto, che il file non sia in una [cartella esclusa](IMPOSTAZIONI.md#categorie-ed-esclusioni) e che la categoria sia attiva. Premi `F5` |
+| Compaiono solo dopo il salvataggio | Serve un [editor collegato](GUIDA.md#editor) |
+| Una regola non compare più | L'hai rifiutata più volte. **Apprendimento** › **Azzera preferenze** la riattiva |
+| Il codice è cambiato dopo l'analisi: la modifica non è più applicabile | Premi **Analizza ora** e usa il nuovo suggerimento |
+| Conflitto: il codice è cambiato dopo l'approvazione | Il file non è stato toccato. Analizza di nuovo |
+| Ripristino annullato per non perdere il tuo lavoro | Il file è stato modificato dopo la patch. Il messaggio indica dove si trova la copia originale |
+| clang-tidy non trovato | Installa "Strumenti Clang C++ per Windows" o indica il percorso nelle impostazioni |
+| clang-tidy non trova un header | Genera [`compile_commands.json`](GUIDA.md#clang-tidy) |
+
+## Editor
+
+| Sintomo | Che cosa fare |
+| --- | --- |
+| L'estensione non si collega | HelpCoderCpp dev'essere aperto, con **Consenti i collegamenti locali** e **Accetta il collegamento degli editor** attivi. In VS Code usa "HelpCoder: ricollega" |
+| Collegamento con gli editor non attivo | La porta può essere occupata: cambiala nelle impostazioni |
+| Il file non appartiene al progetto aperto | Apri in HelpCoderCpp la stessa cartella usata nell'editor |
+| Non si vedono i testi semitrasparenti | Attiva **Mostra i suggerimenti nel codice, in trasparenza** |
+| I dati sono in una cartella diversa | In VS Code indica il percorso di `editor.json` in `helpcoder.connectionFile` |
+
+## Log
+
+Il log è in `%APPDATA%\HelpCoderCpp\logs\helpcoder.log`. Per avere più dettagli imposta **Livello del log** su debug o trace e ripeti l'operazione. I download dei modelli hanno un file a parte, `download.log`.
+
+Il log resta sul computer. Prima di condividerlo controlla che non contenga percorsi o nomi riservati.

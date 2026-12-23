@@ -63,6 +63,4 @@ factory.add("nome", [](const auto& endpoint) { return std::make_unique<MioBacken
 hc::app::AppController controller(paths, dashboard, factory);
 ```
 
-## Prove con un modello reale
-
-`test_ai_live` si attiva con `HC_LIVE_GGUF` (file da caricare nel programma), oppure con `HC_LIVE_OLLAMA` o `HC_LIVE_LLAMACPP` (indirizzo del server) e `HC_LIVE_MODEL`. Le altre prove usano server simulati e un modello GGUF minuscolo, creato al momento. `extensions/vscode/test` prova l'estensione contro il programma in esecuzione se è definita `HELPCODER_FILE`.
+Le prove con un modello reale sono descritte in [Sviluppo](SVILUPPO.md#test).
