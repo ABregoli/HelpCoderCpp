@@ -22,7 +22,9 @@ jobs:
       - name: Il pacchetto corrisponde ai sorgenti
         run: python extensions/visualstudio/pacchetto/impacchetta.py --verifica
       - uses: microsoft/setup-msbuild@v2
+        if: github.ref == 'refs/heads/main'
       - name: Compila con Visual Studio
+        if: github.ref == 'refs/heads/main'
         run: msbuild HelpCoder.VisualStudio.csproj -restore -p:Configuration=Release -v:minimal
         working-directory: extensions/visualstudio
       - name: Installa

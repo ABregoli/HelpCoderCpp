@@ -14,7 +14,6 @@ using System; using System.Runtime.InteropServices;
 public static class Win {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
 }
 '@
 
@@ -30,8 +29,9 @@ function Wait-Until([string]$what, [scriptblock]$test, [int]$seconds = 60) {
 }
 function Messages { Get-Content $log -Encoding UTF8 | ForEach-Object { $_ | ConvertFrom-Json } }
 function Text { $d = $script:dte.ActiveDocument.Object('TextDocument'); $d.StartPoint.CreateEditPoint().GetText($d.EndPoint) }
+function Handle { (Get-Process devenv | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1).MainWindowHandle }
 function Press([string]$keys) {
-    [void][Win]::SetForegroundWindow([IntPtr]$script:dte.MainWindow.HWnd)
+    [void][Win]::SetForegroundWindow((Handle))
     [System.Windows.Forms.SendKeys]::SendWait($keys)
 }
 function Screen {
@@ -70,7 +70,9 @@ try {
 
     # 1. Proposta di più righe, accettata con il vero tasto Tab.
     Wait-Until 'cursore' { $dte.MainWindow.Activate(); $dte.ActiveDocument.Activate(); $dte.ActiveDocument.Selection.MoveToLineAndOffset(3, 15); $true } | Out-Null
-    'In primo piano: ' + ([Win]::GetForegroundWindow() -eq [IntPtr]$dte.MainWindow.HWnd)
+    [void][Win]::SetForegroundWindow((Handle))
+    Start-Sleep 1
+    'In primo piano: ' + ([Win]::GetForegroundWindow() -eq (Handle))
     Press '{ENTER}'
     Wait-Proposal 'int parziale'
     $with = Screen

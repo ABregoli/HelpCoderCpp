@@ -40,8 +40,8 @@ test('estensione completa con il programma in esecuzione', { skip: !process.env.
   const on = (n) => (f) => { handlers[n] = f; return { dispose() {} }; };
   let lines, version = 1;
   const doc = {
-    uri: { fsPath: file, scheme: 'file' }, languageId: 'cpp', getText: () => lines.join('\n'), get version() { return version; }, get lineCount() { return lines.length; },
-    lineAt: (i) => ({ firstNonWhitespaceCharacterIndex: lines[i].search(/\S|$/), range: { end: { line: i, character: lines[i].length } } }), validateRange: (r) => r,
+    uri: { fsPath: file, scheme: 'file' }, languageId: 'cpp', getText: (r) => (r ? lines.slice(r.a, r.c + 1).join('\n').slice(r.b, r.c === r.a ? r.d : undefined) : lines.join('\n')), get version() { return version; }, get lineCount() { return lines.length; },
+    lineAt: (i) => ({ text: lines[i], firstNonWhitespaceCharacterIndex: lines[i].search(/\S|$/), range: { end: { line: i, character: lines[i].length } } }), validateRange: (r) => r,
   };
   const shown = new Map();
   class Range { constructor(a, b, c, d) { Object.assign(this, { a, b, c, d }); } }
@@ -54,7 +54,8 @@ test('estensione completa con il programma in esecuzione', { skip: !process.env.
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 }, StatusBarAlignment: { Right: 2 }, version: 'prova', Range,
     Diagnostic: class { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } },
     WorkspaceEdit: class { replace(u, r, t) { this.e = [r, t]; } }, Uri: { file: (p) => ({ fsPath: p }) },
-    languages: { createDiagnosticCollection: () => ({ set: (u, v) => shown.set(u.fsPath, v), delete: (u) => shown.delete(u.fsPath), clear: () => shown.clear(), dispose() {} }) },
+    InlineCompletionItem: class { constructor(insertText, range) { Object.assign(this, { insertText, range }); } },
+    languages: { registerInlineCompletionItemProvider: (_, p) => { handlers.inline = p.provideInlineCompletionItems; return { dispose() {} }; }, createDiagnosticCollection: () => ({ set: (u, v) => shown.set(u.fsPath, v), delete: (u) => shown.delete(u.fsPath), clear: () => shown.clear(), dispose() {} }) },
     workspace: {
       textDocuments: [doc], getConfiguration: () => ({ get: (k) => (k === 'showDiagnostics' ? true : '') }), onDidOpenTextDocument: on('open'), onDidChangeTextDocument: on('change'), onDidCloseTextDocument: on('close'),
       applyEdit: async ({ e: [r, t] }) => { lines = (lines.slice(0, r.a).map((l) => l + '\n').join('') + t + lines.slice(r.c).join('\n')).split('\n'); version++; return true; },
@@ -86,4 +87,50 @@ test('estensione completa con il programma in esecuzione', { skip: !process.env.
   await until(() => lines[3] === '    delete[] p;');
   handlers.close(doc);
   context.subscriptions.forEach((s) => s.dispose());
+});
+
+test('completamento al cursore', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-'));
+  const asked = [];
+  const server = net.createServer((s) => s.on('data', (d) => String(d).trim().split('\n').map((l) => JSON.parse(l)).forEach((m) => {
+    if (m.type === 'hello') s.write('{"type":"welcome"}\n');
+    if (m.type === 'complete') { asked.push(m); if (m.id > 1) s.write(JSON.stringify({ type: 'completion', id: m.id, text: 'a, b' }) + '\n'); }
+  })));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  fs.writeFileSync(path.join(dir, 'editor.json'), JSON.stringify({ port: server.address().port, token: 't' }));
+  const none = () => ({ dispose() {} });
+  let provide, connected = false;
+  class Range { constructor(a, b, c, d) { Object.assign(this, { a, b, c, d }); } }
+  const lines = ['int x;', 'f();', ''];
+  const doc = {
+    uri: { fsPath: '/p/a.cpp', scheme: 'file' }, languageId: 'cpp', lineCount: lines.length, lineAt: (i) => ({ text: lines[i] }),
+    getText: (r) => lines.slice(r.a, r.c + 1).map((l, i, v) => (i === v.length - 1 ? l.slice(0, r.d) : l)).join('\n').slice(r.b),
+  };
+  const vscode = {
+    DecorationRangeBehavior: {}, DiagnosticSeverity: {}, StatusBarAlignment: {}, version: 'prova', Range,
+    InlineCompletionItem: class { constructor(insertText, range) { Object.assign(this, { insertText, range }); } },
+    languages: { registerInlineCompletionItemProvider: (_, p) => { provide = p.provideInlineCompletionItems; return none(); }, createDiagnosticCollection: () => ({ clear() {}, dispose() {} }) },
+    workspace: { textDocuments: [], getConfiguration: () => ({ get: (k) => (k === 'connectionFile' ? path.join(dir, 'editor.json') : false) }), onDidOpenTextDocument: none, onDidChangeTextDocument: none, onDidCloseTextDocument: none },
+    window: { visibleTextEditors: [], createTextEditorDecorationType: none, onDidChangeVisibleTextEditors: none, onDidChangeTextEditorSelection: none, onDidChangeActiveTextEditor: none, createStatusBarItem: () => ({ show() {}, dispose() {}, set text(t) { connected = t.includes('check'); } }) },
+    commands: { executeCommand() {}, registerCommand: none },
+  };
+  const load = Module._load;
+  Module._load = (n, ...a) => (n === 'vscode' ? vscode : load(n, ...a));
+  delete require.cache[require.resolve('../extension')];
+  const context = { subscriptions: [] };
+  require('../extension').activate(context);
+  await until(() => connected);
+  const live = { isCancellationRequested: false, onCancellationRequested() {} };
+  // La prima richiesta resta senza risposta: la seconda la sostituisce.
+  const first = provide(doc, { line: 1, character: 2 }, {}, live);
+  await until(() => asked.length === 1);
+  const [item] = await provide(doc, { line: 1, character: 2 }, {}, live);
+  assert.equal(item.insertText, 'a, b');
+  assert.equal(await first, undefined);
+  assert.deepEqual([asked[1].before, asked[1].after], ['int x;\nf(', ');\n']);
+  assert.equal(await provide(doc, { line: 1, character: 0 }, {}, live), undefined, 'in mezzo al codice non propone nulla');
+  assert.equal(asked.length, 2);
+  context.subscriptions.forEach((s) => s.dispose());
+  Module._load = load;
+  server.close(); fs.rmSync(dir, { recursive: true });
 });

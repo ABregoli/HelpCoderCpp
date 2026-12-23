@@ -118,20 +118,46 @@ function activate(context) {
     }));
   };
 
+  // Modalità "Realtime code": VS Code chiede come continuare, il programma risponde con il testo da mostrare al cursore.
+  let lastRequest = 0;
+  let answer = null; // riceve la risposta all'ultima richiesta
+  const completion = async (d, position, _, token) => {
+    const line = d.lineAt(position.line).text;
+    if (!client.connected || !/^[\s)\]};,"'>]*$/.test(line.slice(position.character))) return undefined;
+    await new Promise((r) => setTimeout(r, 180));
+    if (token.isCancellationRequested) return undefined;
+    // La prima riga inviata cambia ogni 50: così il modello rilegge poco testo a ogni richiesta.
+    const first = Math.floor(Math.max(0, position.line - 100) / 50) * 50;
+    const last = Math.min(d.lineCount - 1, position.line + 60);
+    const id = ++lastRequest;
+    const text = await new Promise((resolve) => {
+      if (answer) answer.resolve('');
+      answer = { id, resolve };
+      token.onCancellationRequested(() => resolve(''));
+      client.send({
+        type: 'complete', id, path: d.uri.fsPath,
+        before: d.getText(new vscode.Range(first, 0, position.line, position.character)),
+        after: d.getText(new vscode.Range(position.line, position.character, last, d.lineAt(last).text.length)),
+      });
+    });
+    return text ? [new vscode.InlineCompletionItem(text, new vscode.Range(position.line, position.character, position.line, position.character))] : undefined;
+  };
+
   const client = new Client({
     connectionFile: config().get('connectionFile') || defaultConnectionFile(),
     editor: `VS Code ${vscode.version}`,
-    onMessage: (m) => { if (m.type === 'applyEdit') applyEdit(m); else if (m.type === 'suggestions') showSuggestions(m); },
+    onMessage: (m) => { if (m.type === 'applyEdit') applyEdit(m); else if (m.type === 'suggestions') showSuggestions(m); else if (m.type === 'completion' && answer && answer.id === m.id) answer.resolve(m.text); },
     onState: (on) => {
       showState(on);
       if (on) vscode.workspace.textDocuments.filter(isCpp).forEach(sendBuffer);
-      else { diagnostics.clear(); inlined.clear(); drawAll(); updateContext(); }
+      else { if (answer) answer.resolve(''); diagnostics.clear(); inlined.clear(); drawAll(); updateContext(); }
     },
   });
 
   context.subscriptions.push(
     diagnostics, status, client, ghostStyle,
     { dispose: () => timers.forEach(clearTimeout) },
+    vscode.languages.registerInlineCompletionItemProvider([{ scheme: 'file', language: 'cpp' }, { scheme: 'file', language: 'c' }], { provideInlineCompletionItems: completion }),
     vscode.workspace.onDidOpenTextDocument((d) => { if (isCpp(d)) sendBuffer(d); }),
     vscode.workspace.onDidChangeTextDocument((e) => {
       if (!isCpp(e.document) || e.contentChanges.length === 0) return;
