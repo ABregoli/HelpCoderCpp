@@ -18,6 +18,7 @@ AppController::AppController(AppPaths paths, IAppEvents& events, ai::BackendFact
     : core_(std::move(paths), events),
       board_(core_.store, [this](FeedbackKind k, const Suggestion& s, const std::string& f) { recordFeedback(k, s, f); }),
       analysis_(core_, withStateDir(std::move(factory), core_.paths.data), [this](const ProjectPtr&, SuggestionBoard::Update u) { const auto path = u.snapshot->path; board_.update(std::move(u)); publish(path); }),
+      completion_(core_, analysis_, [this](const integration::CompletionQuery& q, const std::string& text) { editors_.completed(q, text); }),
       editors_({[this](const std::string& p, std::string t, std::int64_t v, int c) { monitor_.updateBuffer(p, std::move(t), v, c); },
                 [this](const std::string& p) { monitor_.closeBuffer(p); },
                 [this](const std::string& p, int line) { monitor_.setCursor(p, line); },
@@ -28,7 +29,8 @@ AppController::AppController(AppPaths paths, IAppEvents& events, ai::BackendFact
                     if (a == integration::InlineAction::Dismiss) reject(id);
                     else if (a == integration::InlineAction::Review) requestPatch(id);
                     else withSuggestion(id, [this](const Suggestion& s) { patches_.applyAccepted(s); });
-                }}),
+                },
+                [this](integration::CompletionQuery q) { completion_.request(std::move(q)); }}),
       monitor_({[this](ChangeEvent e) { onChanged(std::move(e)); },
                 [this](const std::string& p) {
                     analysis_.onRemoved(p);
@@ -54,10 +56,11 @@ AppController::~AppController() {
     editors_.stop();
     monitor_.close();
     patches_.shutdown();
+    completion_.shutdown();
     analysis_.shutdown();
     core_.database.shutdown();
 }
-void AppController::drain() { monitor_.sync(); patches_.drain(); analysis_.drain(); patches_.drain(); core_.database.drain(); }
+void AppController::drain() { monitor_.sync(); patches_.drain(); analysis_.drain(); completion_.drain(); patches_.drain(); core_.database.drain(); }
 
 void AppController::start(const std::string& project) {
     const auto s = core_.settings();
@@ -196,6 +199,7 @@ void AppController::updateSettings(const Settings& s) {
     log::setLevel(now.logLevel);
     monitor_.configure(now);
     configureEditors(now);
+    if (!now.realtimeCode) completion_.cancel();
     if (now.models != old.models || now.aiEnabled != old.aiEnabled || now.networkEnabled != old.networkEnabled || now.clangTidyEnabled != old.clangTidyEnabled ||
         now.clangTidyPath != old.clangTidyPath) {
         analysis_.configure(now);

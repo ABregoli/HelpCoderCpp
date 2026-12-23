@@ -2,6 +2,7 @@
 // HC_LIVE_LLAMACPP = indirizzo del server e HC_LIVE_MODEL = nome del modello; senza queste variabili viene saltata.
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstdlib>
 
 #include "ai/engine.h"
@@ -56,5 +57,20 @@ TEST_P(Live, ExplainsAndCanBeCancelled) {
     catch (const AiError& x) { EXPECT_EQ(x.kind, AiError::Kind::Cancelled) << x.what(); }
     EXPECT_GT(text.size(), 60u);
     std::cout << text << "\n";
+}
+TEST_P(Live, CompletesCode) {
+    ASSERT_TRUE(engine.health().reachable) << engine.health().error;
+    const struct { const char *before, *after, *expected; } cases[] = {
+        {"#include <vector>\n\nint sum(const std::vector<int>& values) {\n    int total = 0;\n    for (int v : values) ", "\n    return total;\n}\n", "total"},
+        {"struct Point { double x, y; };\n\ndouble dot(const Point& a, const Point& b) {\n    ", "\n}\n", "a.x * b.x"},
+        {"int maxOf(int a, int b) { return a > b ? a : b; }\n\nint main() {\n    int first = 3, second = 4;\n    int m = maxOf(", ");\n    return m;\n}\n", "first"},
+        {"int maxOf(int a, int b) { return a > b ? a : b; }\n\nint main() {\n    int first = 3, second = 4;\n    int m = maxOf(fi", ");\n    return m;\n}\n", "rst"},
+    };
+    for (const auto& c : cases) {
+        const auto t = std::chrono::steady_clock::now();
+        const auto text = engine.complete({{}, c.before, c.after, "prova.cpp", "// header incluso\nstruct Unused { int id; };\n", 128, {}}, {});
+        std::cout << "[" << text << "] " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t).count() << " ms\n";
+        EXPECT_NE(text.find(c.expected), std::string::npos) << text;
+    }
 }
 INSTANTIATE_TEST_SUITE_P(Backends, Live, testing::Values("ollama", "llamacpp", kLocalLlama.data()), [](const auto& i) { return util::replaceAll(i.param, "-", "_"); });

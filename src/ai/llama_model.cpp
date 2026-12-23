@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -27,6 +28,9 @@ namespace {
 using namespace std::chrono_literals;
 using Kind = AiError::Kind;
 constexpr std::uint32_t kBatch = 512;
+/// Token riservati ai completamenti, oltre al contesto scelto dall'utente.
+constexpr int kCompletionContext = 2560;
+constexpr std::size_t kCompletionAfter = 320, kCompletionExtra = 640;
 
 template <auto F> struct Deleter { template <class T> void operator()(T* p) const { F(p); } };
 using ModelPtr = std::unique_ptr<llama_model, Deleter<llama_model_free>>;
@@ -145,12 +149,27 @@ struct LlamaModel::Impl {
         while (!lock.try_lock_for(50ms)) if (st.stop_requested()) break;
         return lock;
     }
+    using Turn = std::unique_lock<std::timed_mutex>;
+    /// Una conversazione indipendente dentro lo stesso contesto.
+    struct Lane {
+        llama_seq_id id = 0;
+        std::vector<llama_token> cached;  ///< token già letti e ancora nel contesto
+    };
     std::vector<llama_token> tokenize(const std::vector<Message>& messages) const;
-    /// Porta la richiesta nel contesto. Restituisce quanti token c'erano già.
-    std::size_t read(const std::vector<llama_token>& prompt);
+    std::vector<llama_token> tokenize(const std::string& text, bool special) const;
+    std::vector<llama_token> tokenize(const CompletionRequest& r) const;
+    /// Porta la richiesta nel contesto. Restituisce quanti token c'erano già. Con turn cede il passo ai completamenti.
+    std::size_t read(Lane& lane, const std::vector<llama_token>& prompt, Turn* turn);
     void process(llama_batch_ext* batch);
     llama_token sample(llama_sampler* chain, llama_sampler* grammar);
-    ChatResult generate(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk);
+    /// Genera al massimo limit token; onPart riceve il testo nuovo e restituisce false per fermarsi.
+    ChatResult generate(Lane& lane, const std::vector<llama_token>& prompt, int limit, llama_sampler* chain, llama_sampler* grammar,
+                        const std::function<bool(const std::string&)>& onPart, Turn* turn);
+    ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, Turn& turn);
+    /// Lascia lavorare i completamenti in attesa. Da chiamare quando i risultati dell'ultima elaborazione non servono più.
+    void giveWay(Turn& turn);
+    /// Esegue f; un errore imprevisto rende il modello inutilizzabile finché l'utente non lo ricarica.
+    template <class F> auto guarded(F f) -> decltype(f());
 
     const Options options;
     mutable std::mutex mutex;              ///< stato, errore e dispositivo
@@ -159,12 +178,14 @@ struct LlamaModel::Impl {
     std::string error;
     DeviceInfo device;
 
+    std::atomic<int> urgent{0};            ///< completamenti in attesa o in corso
     std::timed_mutex running;              ///< i campi seguenti
     MemorySlot slot;                       ///< si rilascia dopo aver liberato il modello
     ModelPtr model;
     PoolPtr pool;
     ContextPtr context;
-    std::vector<llama_token> cached;       ///< token già letti e ancora nel contesto
+    int chatContext = 0;                   ///< token disponibili per chat()
+    Lane talk{0, {}}, code{1, {}};
     std::vector<llama_token_data> candidates;
     std::stop_token stop;                  ///< richiesta in corso
 
@@ -175,7 +196,8 @@ void LlamaModel::Impl::open(const std::stop_token& st, const ModelFacts& facts, 
     context.reset();
     pool.reset();
     model.reset();
-    cached.clear();
+    talk.cached.clear();
+    code.cached.clear();
     auto mp = llama_model_default_params();
     std::vector<ggml_backend_dev_t> devices;
     std::vector<float> split(llama_max_devices(), 0.0f);
@@ -198,7 +220,10 @@ void LlamaModel::Impl::open(const std::stop_token& st, const ModelFacts& facts, 
     const int threads = static_cast<int>(std::max(1u, std::thread::hardware_concurrency() / 2));
     auto cp = llama_context_default_params();
     const int trained = llama_model_n_ctx_train(model.get());
-    cp.n_ctx = static_cast<std::uint32_t>(trained > 0 ? std::min(options.contextSize, trained) : options.contextSize);
+    chatContext = trained > 0 ? std::min(options.contextSize, trained) : options.contextSize;
+    cp.n_ctx = static_cast<std::uint32_t>(chatContext + kCompletionContext);
+    cp.n_seq_max = 2;
+    cp.kv_unified = true;  // le due conversazioni si dividono lo spazio secondo il bisogno
     cp.n_batch = cp.n_ubatch = kBatch;
     cp.n_threads = cp.n_threads_batch = threads;
     cp.abort_callback = [](void* p) { return static_cast<Impl*>(p)->stop.stop_requested(); };
@@ -210,16 +235,16 @@ void LlamaModel::Impl::open(const std::stop_token& st, const ModelFacts& facts, 
     pool.reset(ggml_threadpool_new(&tp));
     if (pool) llama_attach_threadpool(context.get(), pool.get(), nullptr);
     if (layers > 0 && !warmUp()) { context.reset(); pool.reset(); model.reset(); return; }
-    log::get()->info("[AI] {} caricato: contesto {}, thread {}, livelli sulla scheda grafica {} di {}", options.file, llama_n_ctx(context.get()), threads, std::min(layers, facts.layers), facts.layers);
+    log::get()->info("[AI] {} caricato: contesto {}, thread {}, livelli sulla scheda grafica {} di {}", options.file, chatContext, threads, std::min(layers, facts.layers), facts.layers);
 }
 bool LlamaModel::Impl::warmUp() {
     try {
-        read(std::vector<llama_token>(kBatch / 4, 0));
+        read(talk, std::vector<llama_token>(kBatch / 4, 0), nullptr);
         const float* logits = llama_get_logits_ith(context.get(), -1);
         const bool sound = logits && std::isfinite(logits[0]);
         if (!sound) log::get()->warn("[AI] la scheda grafica non produce risultati validi");
         llama_memory_clear(llama_get_memory(context.get()), true);
-        cached.clear();
+        talk.cached.clear();
         return sound;
     } catch (const std::exception& e) { log::get()->warn("[AI] prova sulla scheda grafica non riuscita: {}", e.what()); return false; }
 }
@@ -240,7 +265,7 @@ void LlamaModel::Impl::load(std::stop_token st) {
         if (!lock || !slot.acquire(st)) return;
         messages.clear();
         const auto started = std::chrono::steady_clock::now();
-        const auto tokens = static_cast<std::uint64_t>(facts.trainedContext > 0 ? std::min(options.contextSize, facts.trainedContext) : options.contextSize);
+        const auto tokens = static_cast<std::uint64_t>(facts.trainedContext > 0 ? std::min(options.contextSize, facts.trainedContext) : options.contextSize) + kCompletionContext;
         const auto cache = facts.heads ? 4 * tokens * (facts.embedding / facts.heads) * facts.cacheHeads : 0;  // chiavi e valori a 16 bit
         std::vector<Gpu> gpus;
         GpuPlan plan;
@@ -291,14 +316,57 @@ std::vector<llama_token> LlamaModel::Impl::tokenize(const std::vector<Message>& 
     if (n < 0) throw AiError(Kind::BadResponse, "Il modello non accetta conversazioni");
     text.resize(static_cast<std::size_t>(n));
 
+    auto tokens = tokenize(text, true);
+    if (tokens.empty()) throw AiError(Kind::BadResponse, "Il modello non riesce a leggere la richiesta");
+    return tokens;
+}
+std::vector<llama_token> LlamaModel::Impl::tokenize(const std::string& text, bool special) const {
     const auto* vocab = llama_model_get_vocab(model.get());
     std::vector<llama_token> tokens(text.size() + 8);
-    const auto split = [&] { return llama_tokenize(vocab, text.data(), n, tokens.data(), static_cast<std::int32_t>(tokens.size()), true, true); };
+    const auto split = [&] { return llama_tokenize(vocab, text.data(), static_cast<std::int32_t>(text.size()), tokens.data(), static_cast<std::int32_t>(tokens.size()), special, special); };
     auto count = split();
     if (count < 0 && count != std::numeric_limits<std::int32_t>::min()) { tokens.resize(static_cast<std::size_t>(-count)); count = split(); }
-    if (count <= 0) throw AiError(Kind::BadResponse, "Il modello non riesce a leggere la richiesta");
-    tokens.resize(static_cast<std::size_t>(count));
+    tokens.resize(static_cast<std::size_t>(std::max(0, count)));
     return tokens;
+}
+std::vector<llama_token> LlamaModel::Impl::tokenize(const CompletionRequest& r) const {
+    const auto* vocab = llama_model_get_vocab(model.get());
+    const auto pre = llama_vocab_fim_pre(vocab), suf = llama_vocab_fim_suf(vocab), mid = llama_vocab_fim_mid(vocab);
+    if (pre == LLAMA_TOKEN_NULL || suf == LLAMA_TOKEN_NULL || mid == LLAMA_TOKEN_NULL)
+        throw AiError(Kind::BadResponse, "Il modello " + util::fromPath(util::toPath(options.file).stem()) + " non sa completare il codice: scegline uno come Qwen2.5-Coder");
+    const auto text = [&](const std::string& s) { return tokenize(util::sanitizeUtf8(s), false); };
+    std::vector<llama_token> out;
+    const auto append = [&](const std::vector<llama_token>& t) { out.insert(out.end(), t.begin(), t.end()); };
+    if (llama_vocab_get_add_bos(vocab)) out.push_back(llama_vocab_bos(vocab));
+    const auto repository = llama_vocab_fim_rep(vocab), separator = llama_vocab_fim_sep(vocab);
+    if (!r.context.empty() && repository != LLAMA_TOKEN_NULL && separator != LLAMA_TOKEN_NULL) {
+        auto extra = text(r.context);
+        if (extra.size() > kCompletionExtra) extra.resize(kCompletionExtra);
+        out.push_back(repository); append(text("progetto\n"));
+        out.push_back(separator); append(text("contesto.h\n")); append(extra); append(text("\n"));
+        out.push_back(separator); append(text(r.file + "\n"));
+    }
+    auto before = text(r.before), after = text(r.after);
+    if (after.size() > kCompletionAfter) after.resize(kCompletionAfter);
+    const auto room = std::min<std::size_t>(kCompletionContext, static_cast<std::size_t>(chatContext));
+    const auto fixed = out.size() + after.size() + static_cast<std::size_t>(r.maxTokens) + 4;
+    // Si taglia dall'inizio a blocchi: così il testo già letto resta valido per molti caratteri.
+    if (before.size() + fixed > room) before.erase(before.begin(), before.begin() + static_cast<std::ptrdiff_t>(std::min(before.size(), (before.size() + fixed - room + 255) / 256 * 256)));
+    out.push_back(pre); append(before);
+    out.push_back(suf); append(after);
+    out.push_back(mid);
+    if (out.size() + static_cast<std::size_t>(r.maxTokens) > room) throw AiError(Kind::BadResponse, "Il contesto del modello è troppo piccolo per completare il codice");
+    return out;
+}
+void LlamaModel::Impl::giveWay(Turn& turn) {
+    if (urgent.load() == 0) return;
+    const auto mine = stop;
+    turn.unlock();
+    for (int n = urgent.load(); n > 0; n = urgent.load()) urgent.wait(n);
+    turn.lock();
+    stop = mine;
+    std::lock_guard l(mutex);
+    if (state != State::Ready) throw AiError(Kind::NotStarted, error);
 }
 
 void LlamaModel::Impl::process(llama_batch_ext* batch) {
@@ -308,20 +376,22 @@ void LlamaModel::Impl::process(llama_batch_ext* batch) {
     throw std::runtime_error("llama.cpp non riesce a elaborare la richiesta (codice " + std::to_string(result) + ") " + Messages::instance().error());
 }
 
-std::size_t LlamaModel::Impl::read(const std::vector<llama_token>& prompt) {
+std::size_t LlamaModel::Impl::read(Lane& lane, const std::vector<llama_token>& prompt, Turn* turn) {
+    auto& cached = lane.cached;
     auto* memory = llama_get_memory(context.get());
     // Le istruzioni iniziali sono uguali a ogni analisi: si rilegge solo da dove il testo cambia.
     auto keep = static_cast<std::size_t>(std::mismatch(cached.begin(), cached.end(), prompt.begin(), prompt.end()).first - cached.begin());
     keep = std::min(keep, prompt.size() - 1);
-    if (!llama_memory_seq_rm(memory, 0, static_cast<llama_pos>(keep), -1)) { llama_memory_clear(memory, true); keep = 0; }
+    if (!llama_memory_seq_rm(memory, lane.id, static_cast<llama_pos>(keep), -1)) { llama_memory_seq_rm(memory, lane.id, -1, -1); keep = 0; }
     cached.assign(prompt.begin(), prompt.begin() + static_cast<std::ptrdiff_t>(keep));
     const BatchPtr batch(llama_batch_ext_init(context.get()));
     while (cached.size() < prompt.size()) {
+        if (turn) giveWay(*turn);
         if (stop.stop_requested()) throw AiError(Kind::Cancelled, "Richiesta annullata");
         llama_batch_ext_clear(batch.get());
         const auto end = std::min(prompt.size(), cached.size() + kBatch);
         for (auto i = cached.size(); i < end; ++i) {
-            const auto at = llama_batch_ext_add_token(batch.get(), 0, prompt[i]);
+            const auto at = llama_batch_ext_add_token(batch.get(), lane.id, prompt[i]);
             const auto pos = static_cast<llama_pos>(i);
             if (at < 0 || !llama_batch_ext_set_pos(batch.get(), at, &pos)) throw std::runtime_error("richiesta non valida per il modello");
             llama_batch_ext_set_output_logits(batch.get(), at, i + 1 == prompt.size());
@@ -360,7 +430,19 @@ llama_token LlamaModel::Impl::sample(llama_sampler* chain, llama_sampler* gramma
     return token;
 }
 
-ChatResult LlamaModel::Impl::generate(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk) {
+template <class F> auto LlamaModel::Impl::guarded(F f) -> decltype(f()) {
+    try { return f(); }
+    catch (const AiError&) { throw; }
+    catch (const std::exception& e) {
+        // Il contesto non è più affidabile: si riparte solo su richiesta dell'utente.
+        const auto why = "Il modello si è interrotto: " + util::sanitizeUtf8(e.what());
+        log::get()->error("[AI] {}", why);
+        set(State::Failed, why);
+        throw AiError(Kind::NotStarted, why);
+    }
+}
+
+ChatResult LlamaModel::Impl::chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, Turn& turn) {
     const auto* vocab = llama_model_get_vocab(model.get());
     SamplerPtr grammar;
     if (!r.jsonSchema.empty()) {
@@ -378,43 +460,50 @@ ChatResult LlamaModel::Impl::generate(const ChatRequest& r, const std::function<
     }
 
     const auto prompt = tokenize(r.messages);
-    const auto capacity = llama_n_ctx_seq(context.get());
+    const auto capacity = static_cast<std::size_t>(chatContext);
     if (prompt.size() + 1 >= capacity)
         throw AiError(Kind::BadResponse, "Il codice da analizzare (" + std::to_string(prompt.size()) + " token) supera il contesto del modello (" + std::to_string(capacity) + "): aumentalo nelle impostazioni");
+    return generate(talk, prompt, std::min(r.maxTokens, static_cast<int>(capacity - prompt.size())), chain.get(), grammar.get(),
+                    [&](const std::string& part) { if (onChunk) onChunk(part); return true; }, &turn);
+}
+ChatResult LlamaModel::Impl::generate(Lane& lane, const std::vector<llama_token>& prompt, int limit, llama_sampler* chain, llama_sampler* grammar,
+                                      const std::function<bool(const std::string&)>& onPart, Turn* turn) {
+    const auto* vocab = llama_model_get_vocab(model.get());
     using Clock = std::chrono::steady_clock;
     const auto milliseconds = [](Clock::duration d) { return std::chrono::duration_cast<std::chrono::milliseconds>(d).count(); };
     const auto started = Clock::now();
-    const auto known = read(prompt);
+    const auto known = read(lane, prompt, turn);
     const auto readDone = Clock::now();
 
     ChatResult out;
     out.promptTokens = static_cast<int>(prompt.size());
-    const int limit = std::min(r.maxTokens, static_cast<int>(capacity - prompt.size()));
     const BatchPtr batch(llama_batch_ext_init(context.get()));
     std::string pending;
     const auto flush = [&](std::size_t n) {
-        if (n == 0) return;
+        if (n == 0) return true;
         const auto part = util::sanitizeUtf8(std::string_view(pending).substr(0, n));
         pending.erase(0, n);
         out.text += part;
-        if (onChunk) onChunk(part);
+        return onPart(part);
     };
     for (;;) {
         if (stop.stop_requested()) throw AiError(Kind::Cancelled, "Richiesta annullata");
-        const auto token = sample(chain.get(), grammar.get());
+        const auto token = sample(chain, grammar);
         if (llama_vocab_is_eog(vocab, token)) break;
         std::array<char, 256> piece{};
         const auto n = llama_token_to_piece(vocab, token, piece.data(), static_cast<std::int32_t>(piece.size()), 0, false);
         if (n > 0) pending.append(piece.data(), static_cast<std::size_t>(n));
-        flush(completeUtf8(pending));
-        if (++out.outputTokens >= limit) { out.truncated = true; break; }
+        ++out.outputTokens;
+        if (!flush(completeUtf8(pending))) { pending.clear(); break; }
+        if (out.outputTokens >= limit) { out.truncated = true; break; }
+        if (turn) giveWay(*turn);
         llama_batch_ext_clear(batch.get());
-        const auto at = llama_batch_ext_add_token(batch.get(), 0, token);
-        const auto pos = static_cast<llama_pos>(cached.size());
+        const auto at = llama_batch_ext_add_token(batch.get(), lane.id, token);
+        const auto pos = static_cast<llama_pos>(lane.cached.size());
         if (at < 0 || !llama_batch_ext_set_pos(batch.get(), at, &pos)) throw std::runtime_error("risposta non valida del modello");
         llama_batch_ext_set_output_logits(batch.get(), at, true);
         process(batch.get());
-        cached.push_back(token);
+        lane.cached.push_back(token);
     }
     flush(pending.size());
     log::get()->debug("[AI] lettura {} token ({} già noti) in {} ms, risposta {} token in {} ms", prompt.size(), known, milliseconds(readDone - started), out.outputTokens, milliseconds(Clock::now() - readDone));
@@ -441,19 +530,35 @@ void LlamaModel::ensureLoaded(std::stop_token st, bool retry) {
 ChatResult LlamaModel::chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) {
     ensureLoaded(st, false);
     auto& m = *impl_;
-    const auto lock = m.use(st);
-    if (!lock) throw AiError(Kind::Cancelled, "Richiesta annullata");
+    auto turn = m.use(st);
+    if (!turn) throw AiError(Kind::Cancelled, "Richiesta annullata");
     if (!ready()) ensureLoaded(st, false);  // nel frattempo può essersi guastato
     m.stop = st;
     Messages::instance().clear();
-    try { return m.generate(r, onChunk); }
-    catch (const AiError&) { throw; }
-    catch (const std::exception& e) {
-        // Il contesto non è più affidabile: si riparte solo su richiesta dell'utente.
-        const auto why = "Il modello si è interrotto: " + util::sanitizeUtf8(e.what());
-        log::get()->error("[AI] {}", why);
-        m.set(Impl::State::Failed, why);
-        throw AiError(Kind::NotStarted, why);
-    }
+    return m.guarded([&] { return m.chat(r, onChunk, turn); });
+}
+std::string LlamaModel::complete(const CompletionRequest& r, std::stop_token st) {
+    auto& m = *impl_;
+    if (!ready()) throw AiError(Kind::NotStarted, "Il modello non è ancora caricato");
+    // L'ordine conta: chi è in corso si fa da parte solo se sa che qualcuno aspetta.
+    struct Urgent {
+        explicit Urgent(std::atomic<int>& c) : count(c) { ++count; }
+        ~Urgent() { --count; count.notify_all(); }
+        Urgent(const Urgent&) = delete;
+        Urgent& operator=(const Urgent&) = delete;
+        std::atomic<int>& count;
+    } const waiting(m.urgent);
+    const auto turn = m.use(st);
+    if (!turn) throw AiError(Kind::Cancelled, "Richiesta annullata");
+    if (!ready()) throw AiError(Kind::NotStarted, "Il modello non è caricato");
+    m.stop = st;
+    Messages::instance().clear();
+    return m.guarded([&] {
+        const SamplerPtr greedy(llama_sampler_chain_init(llama_sampler_chain_default_params()));
+        llama_sampler_chain_add(greedy.get(), llama_sampler_init_greedy());
+        std::string text;
+        m.generate(m.code, m.tokenize(r), r.maxTokens, greedy.get(), nullptr, [&](const std::string& part) { text += part; return !r.enough || !r.enough(text); }, nullptr);
+        return text;
+    });
 }
 } // namespace hc::ai

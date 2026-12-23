@@ -7,6 +7,7 @@
 
 #include "app/analysis_service.h"
 #include "app/app_core.h"
+#include "app/completion_service.h"
 #include "app/download_service.h"
 #include "app/patch_service.h"
 #include "app/suggestion_board.h"
@@ -68,6 +69,7 @@ private:
     std::mutex fileMutex_;
     std::string currentFile_, editorKey_;
     AnalysisService analysis_;
+    CompletionService completion_;
     integration::EditorServer editors_;
     CodeMonitor monitor_;
     PatchService patches_;

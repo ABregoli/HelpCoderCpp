@@ -13,7 +13,8 @@
 namespace hc::ai {
 /// Usa la scheda grafica se il programma è compilato con il suo supporto, altrimenti il processore.
 /// Nel processo resta in memoria un solo modello alla volta: il successivo attende che il precedente sia liberato.
-/// Le funzioni sono utilizzabili da più thread; le richieste vengono eseguite una per volta.
+/// Le funzioni sono utilizzabili da più thread; le richieste vengono eseguite una per volta, ma complete() si inserisce
+/// fra un token e l'altro di chat(). Ognuna ha la propria parte di contesto, così nessuna fa rileggere il testo all'altra.
 class LlamaModel {
 public:
     struct Options {
@@ -38,6 +39,8 @@ public:
     [[nodiscard]] DeviceInfo device() const;
     /// Carica il modello se serve, poi genera la risposta.
     ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st);
+    /// Completa il codice con i token previsti dal modello per questo scopo. Non avvia il caricamento.
+    std::string complete(const CompletionRequest& r, std::stop_token st);
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

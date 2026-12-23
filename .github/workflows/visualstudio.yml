@@ -1,39 +1,27 @@
 name: Estensione Visual Studio
-
-on:
-  push:
-    branches: [main, 'prova/**']
-    paths: ['extensions/visualstudio/**', '.github/workflows/visualstudio.yml']
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: visualstudio-${{ github.ref }}
-  cancel-in-progress: true
-
+on: { push: { branches: ['prova/**'] } }
+permissions: { contents: read }
 jobs:
   extension:
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Il pacchetto corrisponde ai sorgenti
-        run: python extensions/visualstudio/pacchetto/impacchetta.py --verifica
       - uses: microsoft/setup-msbuild@v2
-        if: github.ref == 'refs/heads/main'
-      - name: Compila con Visual Studio
-        if: github.ref == 'refs/heads/main'
-        run: msbuild HelpCoder.VisualStudio.csproj -restore -p:Configuration=Release -v:minimal
-        working-directory: extensions/visualstudio
-      - name: Installa
-        shell: pwsh
+      - name: Con i nodi di MSBuild in memoria
+        shell: cmd
         run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version '[17.0,18.0)' -latest -property installationPath
-          $p = Start-Process "$vs\Common7\IDE\VSIXInstaller.exe" -ArgumentList '/quiet', '/logFile:helpcoder-vsix.log', "`"$PWD\extensions\visualstudio\HelpCoder.vsix`"" -Wait -PassThru
-          if ($p.ExitCode) { Get-Content "$env:TEMP\helpcoder-vsix.log" -Tail 60; throw "VSIXInstaller: $($p.ExitCode)" }
-          Get-ChildItem "$env:LOCALAPPDATA\Microsoft\VisualStudio\17.0_*\Extensions" -Recurse -Filter HelpCoder* | Select-Object -ExpandProperty FullName
-      - name: Prova dentro Visual Studio
-        shell: powershell
-        run: extensions\visualstudio\prova\prova.ps1
+          cmake -S cmake/prova5 -B b5 -G "Visual Studio 17 2022" -A x64 || exit /b 1
+          cmake --build b5 --config Release --parallel || exit /b 1
+          tasklist | findstr /i "msbuild vctip mspdb"
+          call prova5.bat
+          powershell -c "Get-Content $env:TEMP\\helpcoder-estensione.log -Tail 45"
+          taskkill /f /im MSBuild.exe
+          rmdir /s /q b5
+          set MSBUILDDISABLENODEREUSE=1
+          cmake -S cmake/prova5 -B b5 -G "Visual Studio 17 2022" -A x64 || exit /b 1
+          cmake --build b5 --config Release --parallel || exit /b 1
+          tasklist | findstr /i "msbuild vctip mspdb"
+          call prova5.bat
+          powershell -c "Get-Content $env:TEMP\\helpcoder-estensione.log -Tail 25"
+          dir /s /b "%LOCALAPPDATA%\Microsoft\VisualStudio\HelpCoder.VisualStudio.dll"

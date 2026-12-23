@@ -134,6 +134,55 @@ TEST_F(LlamaTest, RespectsTheContextLimits) {
     const auto a = m.chat(ask("int a;", 5000), {}, {});
     EXPECT_LE(a.promptTokens + a.outputTokens, 256);
 }
+TEST_F(LlamaTest, CompletesWithoutDisturbingAnAnswer) {
+    LlamaModel m({file, 2048});
+    CompletionRequest c;
+    c.before = "int somma(int a, int b) {\n    return "; c.after = ";\n}\n"; c.maxTokens = 20;
+    EXPECT_EQ(failure([&] { m.complete(c, {}); }), AiError::Kind::NotStarted) << "non avvia il caricamento";
+    const auto request = ask("int x; " + std::string(1200, 'a'), 60);
+    const auto expected = m.chat(request, {}, {}).text;
+    const auto proposal = m.complete(c, {});
+    EXPECT_FALSE(proposal.empty());
+    // Un completamento chiesto a metà di una risposta arriva prima che questa finisca e non la cambia.
+    std::string during;
+    std::atomic<bool> done{false}, answered{false};
+    bool early = false;
+    std::jthread other;
+    const auto mixed = m.chat(request, [&](const std::string&) {
+        if (!other.joinable()) other = std::jthread([&] { during = m.complete(c, {}); early = !answered; done = true; });
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }, {});
+    answered = true;
+    other.join();
+    EXPECT_TRUE(done);
+    EXPECT_TRUE(early);
+    EXPECT_EQ(during, proposal);
+    EXPECT_EQ(mixed.text, expected);
+    // Si ferma appena basta.
+    int asked = 0;
+    c.enough = [&](std::string_view) { return ++asked == 3; };
+    EXPECT_LT(m.complete(c, {}).size(), proposal.size());
+    EXPECT_EQ(asked, 3);
+}
+TEST_F(LlamaTest, CompletesLongFiles) {
+    LlamaModel m({file, 4096});
+    m.ensureLoaded({}, true);
+    CompletionRequest c;
+    c.before = std::string(9000, 'b'); c.after = std::string(3000, 'c'); c.maxTokens = 8;
+    EXPECT_NO_THROW(m.complete(c, {}));
+    std::stop_source stop;
+    stop.request_stop();
+    EXPECT_EQ(failure([&] { m.complete(c, stop.get_token()); }), AiError::Kind::Cancelled);
+}
+TEST_F(LlamaTest, ExplainsWhenTheModelCannotComplete) {
+    test::writeTinyModel(file, 4096, false);
+    LlamaModel m({file, 2048});
+    m.ensureLoaded({}, true);
+    std::string text;
+    EXPECT_EQ(failure([&] { m.complete({{}, "int a", ";", {}, {}, 8, {}}, {}); }, &text), AiError::Kind::BadResponse);
+    EXPECT_NE(text.find("non sa completare"), std::string::npos) << text;
+    EXPECT_TRUE(m.ready());
+}
 TEST_F(LlamaTest, EngineKeepsTheLoadedModel) {
     ModelSettings m;
     m.backend = kLocalLlama; m.llamaModel = file;

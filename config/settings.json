@@ -51,7 +51,8 @@
     "editorPort": 47831,
     "editorServer": true,
     "enabled": true,
-    "inlineSuggestions": true
+    "inlineSuggestions": true,
+    "realtimeCode": true
   },
   "window": {
     "alwaysOnTop": false,

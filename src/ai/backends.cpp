@@ -61,6 +61,11 @@ public:
         if (!done) throw AiError(AiError::Kind::BadResponse, "Risposta di Ollama interrotta");
         return out;
     }
+    std::string complete(const CompletionRequest& r, std::stop_token st) override {
+        const auto j = parseObject(http_.post("/api/generate", json{{"model", r.model}, {"prompt", util::sanitizeUtf8(r.before)}, {"suffix", util::sanitizeUtf8(r.after)}, {"stream", false},
+                                                                    {"options", {{"temperature", 0}, {"num_predict", r.maxTokens}}}}.dump(), st));
+        return j.value("response", std::string{});
+    }
     std::vector<std::vector<float>> embed(const std::string& model, const std::vector<std::string>& texts, std::stop_token st) override {
         const auto j = parseObject(http_.post("/api/embed", json{{"model", model}, {"input", sanitized(texts)}}.dump(), st));
         auto v = j.at("embeddings").get<std::vector<std::vector<float>>>();
@@ -113,6 +118,11 @@ public:
         if (!done) throw AiError(AiError::Kind::BadResponse, "Risposta di llama.cpp interrotta");
         return out;
     }
+    std::string complete(const CompletionRequest& r, std::stop_token st) override {
+        json body{{"model", r.model}, {"input_prefix", util::sanitizeUtf8(r.before)}, {"input_suffix", util::sanitizeUtf8(r.after)}, {"stream", false}, {"temperature", 0}, {"n_predict", r.maxTokens}};
+        if (!r.context.empty()) body["input_extra"] = json::array({{{"filename", "progetto.h"}, {"text", util::sanitizeUtf8(r.context)}}});
+        return parseObject(http_.post("/infill", body.dump(), st)).value("content", std::string{});
+    }
     std::vector<std::vector<float>> embed(const std::string& model, const std::vector<std::string>& texts, std::stop_token st) override {
         const auto j = parseObject(http_.post("/v1/embeddings", json{{"model", model}, {"input", sanitized(texts)}, {"encoding_format", "float"}}.dump(), st));
         std::vector<std::vector<float>> v(texts.size());
@@ -138,6 +148,7 @@ public:
     ChatResult chat(const ChatRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) override {
         return model_.chat(r, onChunk, st);
     }
+    std::string complete(const CompletionRequest& r, std::stop_token st) override { return model_.complete(r, st); }
     std::vector<std::vector<float>> embed(const std::string&, const std::vector<std::string>&, std::stop_token) override {
         throw AiError(AiError::Kind::ModelMissing, "Il modello caricato non serve per la ricerca semantica");
     }

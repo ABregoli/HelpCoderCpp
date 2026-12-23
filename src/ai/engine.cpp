@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "ai/completion.h"
 #include "utils/logging.h"
 #include "utils/string_util.h"
 
@@ -74,23 +75,37 @@ EngineHealth AiEngine::health(std::stop_token st) const {
     try { auto names = s.backend->listModels(st); return {true, std::move(names), "", s.backend->device()}; }
     catch (const std::exception& e) { return {false, {}, e.what()}; }
 }
-ChatResult AiEngine::ask(const State& s, ModelTier tier, ChatRequest req, const std::function<void(const std::string&)>& onChunk, std::stop_token st, std::string& used) const {
+void AiEngine::withModel(const State& s, ModelTier tier, const std::function<void(const std::string&)>& f) {
     if (!s.enabled) throw AiError(AiError::Kind::Blocked, "Il motore AI è disattivato nelle impostazioni");
     if (!s.backend) throw AiError(AiError::Kind::Blocked, s.error);
     const auto names = ModelRouter::candidates(s.models, tier);
     if (names.empty()) throw AiError(AiError::Kind::ModelMissing, "Nessun modello configurato");
-    req.temperature = s.models.temperature;
-    req.contextSize = s.models.contextSize;
-    req.maxTokens = s.models.maxOutputTokens;
     for (std::size_t i = 0;; ++i) {
-        req.model = used = names[i];
-        try { return s.backend->chat(req, onChunk, st); }
+        try { f(names[i]); return; }
         catch (const AiError& e) {
             // Un modello mancante non blocca l'analisi se ne esiste un altro. Nessun download automatico.
             if (e.kind != AiError::Kind::ModelMissing || i + 1 == names.size()) throw;
             log::get()->warn("[AI] {} non disponibile, provo {}", names[i], names[i + 1]);
         }
     }
+}
+ChatResult AiEngine::ask(const State& s, ModelTier tier, ChatRequest req, const std::function<void(const std::string&)>& onChunk, std::stop_token st, std::string& used) const {
+    req.temperature = s.models.temperature;
+    req.contextSize = s.models.contextSize;
+    req.maxTokens = s.models.maxOutputTokens;
+    ChatResult out;
+    withModel(s, tier, [&](const std::string& name) { req.model = used = name; out = s.backend->chat(req, onChunk, st); });
+    return out;
+}
+std::string AiEngine::complete(CompletionRequest r, std::stop_token st) const {
+    const auto s = state();
+    const CompletionPoint point(std::move(r.before), std::move(r.after));
+    r.before = point.before();
+    r.after = point.after();
+    r.enough = [&point](std::string_view text) { return point.enough(text); };
+    std::string text;
+    withModel(s, ModelTier::Fast, [&](const std::string& name) { r.model = name; text = s.backend->complete(r, st); });
+    return point.finish(text);
 }
 ReviewResult AiEngine::review(const ReviewRequest& r, std::stop_token st) const {
     const auto s = state();

@@ -89,6 +89,7 @@ struct Settings {
     bool editorServerEnabled = true;
     int editorPort = 47831;
     bool inlineSuggestions = true;   ///< testo semitrasparente accanto al codice, negli editor collegati
+    bool realtimeCode = true;        ///< completamento del codice mentre si scrive, negli editor collegati
     std::string logLevel = "info";
     WindowSettings window;
     ModelSettings models;

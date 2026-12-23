@@ -26,6 +26,12 @@ LineEdit minimalEdit(const std::string& before, const std::string& after);
 /// Apply: scrivi la modifica mostrata per intero. Review: apri il confronto. Dismiss: rifiuta.
 enum class InlineAction { Apply, Review, Dismiss };
 
+/// Richiesta di completare il codice nel punto del cursore.
+struct CompletionQuery {
+    std::int64_t client = 0, id = 0;  ///< id scelto dall'editor
+    std::string path, before, after;
+};
+
 /// Accetta solo client dello stesso computer che conoscono il token.
 class EditorServer {
 public:
@@ -40,6 +46,8 @@ public:
         std::function<std::string()> project;
         /// L'utente ha scelto un comando su un suggerimento mostrato nell'editor.
         std::function<void(std::int64_t suggestion, InlineAction action)> act;
+        /// Vale solo l'ultima richiesta di ogni editor. Si risponde con completed().
+        std::function<void(CompletionQuery)> complete{};
     };
     using EditDone = std::function<void(bool ok, const std::string& error)>;
 
@@ -62,6 +70,9 @@ public:
     void applyEdit(const std::string& path, const std::string& base, const std::string& next, EditDone done);
     /// Mostra i suggerimenti nell'editor che ha aperto il file; inlined sono quelli accanto al codice.
     void publish(const std::string& path, const std::vector<Suggestion>& suggestions, const std::vector<InlineText>& inlined = {});
+
+    /// Risponde a una CompletionQuery; text vuoto se non c'è nulla da proporre.
+    void completed(const CompletionQuery& q, const std::string& text);
 
 private:
     struct Client { Socket socket; std::string in, out; bool trusted = false, drop = false; std::chrono::steady_clock::time_point since; };

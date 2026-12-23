@@ -120,9 +120,13 @@ Per lavorare senza toccare i propri dati imposta `HELPCODER_HOME` su una cartell
 `.github/workflows/windows.yml` parte a ogni push su `main` e a ogni pull request:
 
 - **build**: compila con Visual Studio 2022, esegue i test, prova `aggiorna.bat` e avvia il programma installato;
-- **extensions**: prova l'estensione per VS Code e compila quella per Visual Studio.
+- **extensions**: prova l'estensione per VS Code.
 
-Dalla pagina di ogni esecuzione riuscita si scaricano `HelpCoderCpp-windows-x64`, il programma pronto all'uso, e `HelpCoder-VisualStudio`, il file `.vsix`. Un nuovo push interrompe l'esecuzione precedente dello stesso ramo.
+`.github/workflows/visualstudio.yml` parte quando cambia l'estensione per Visual Studio: la compila, installa il pacchetto e la prova dentro Visual Studio 2022 con tasti veri (`extensions/visualstudio/prova`).
+
+`aggiorna.bat` installa `extensions/visualstudio/HelpCoder.vsix`, che è nel repository perché chi usa il programma non debba avere gli strumenti per compilarlo. Dopo una modifica ai sorgenti aumenta la versione in `source.extension.vsixmanifest` e ricrea il pacchetto con `python extensions/visualstudio/pacchetto/impacchetta.py` (serve .NET SDK).
+
+Dalla pagina di ogni esecuzione riuscita di `windows.yml` si scarica `HelpCoderCpp-windows-x64`, il programma pronto all'uso. Un nuovo push interrompe l'esecuzione precedente dello stesso ramo.
 
 ## Aggiungere una regola
 

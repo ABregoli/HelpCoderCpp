@@ -12,8 +12,8 @@
 #include <vector>
 
 namespace hc::test {
-/// Un token per byte, più inizio e fine. path è UTF-8.
-inline void writeTinyModel(const std::string& path, int trainedContext = 4096) {
+/// Un token per byte, più inizio e fine. path è UTF-8. Con completes conosce i token per completare il codice.
+inline void writeTinyModel(const std::string& path, int trainedContext = 4096, bool completes = true) {
     constexpr int kEmbedding = 32, kHidden = 64, kVocabulary = 259;
     const std::unique_ptr<ggml_context, decltype(&ggml_free)> memory(ggml_init({1 << 20, nullptr, false}), ggml_free);
     const std::unique_ptr<gguf_context, decltype(&gguf_free)> file(gguf_init_empty(), gguf_free);
@@ -43,6 +43,12 @@ inline void writeTinyModel(const std::string& path, int trainedContext = 4096) {
     gguf_set_arr_data(g, "tokenizer.ggml.token_type", GGUF_TYPE_INT32, types.data(), types.size());
     gguf_set_val_u32(g, "tokenizer.ggml.bos_token_id", 1);
     gguf_set_val_u32(g, "tokenizer.ggml.eos_token_id", 2);
+    if (completes) {
+        // Tre byte che nel codice non compaiono.
+        gguf_set_val_u32(g, "tokenizer.ggml.fim_pre_token_id", 4);
+        gguf_set_val_u32(g, "tokenizer.ggml.fim_suf_token_id", 5);
+        gguf_set_val_u32(g, "tokenizer.ggml.fim_mid_token_id", 6);
+    }
 
     std::mt19937 random(7);
     const auto tensor = [&](const char* name, int columns, int rows) {
