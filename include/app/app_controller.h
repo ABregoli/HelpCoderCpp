@@ -34,7 +34,9 @@ public:
     void rollback(std::int64_t change) override { patches_.rollback(change); }
     [[nodiscard]] Settings settings() const override { return core_.settings(); }
     void updateSettings(const Settings& s) override;
-    void queryModels(const ModelSettings& m) override { analysis_.queryModels(m); }
+    void queryModels(const ModelSettings& m, const std::string& apiKey = {}) override { analysis_.queryModels(m, apiKey); }
+    [[nodiscard]] ExternalApiInfo externalApi(const std::string& url) const override { return analysis_.externalApi(url); }
+    std::string saveApiKey(const std::string& url, const std::string& key) override { return analysis_.saveApiKey(url, key); }
     void startEngine() override { analysis_.checkEngine(); }
     void queryGpus() override { analysis_.queryGpus(); }
     void allowGpu() override { analysis_.allowGpu(); }

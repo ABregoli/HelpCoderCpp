@@ -98,6 +98,7 @@ if defined PAUSA tasklist /fi "imagename eq devenv.exe" 2>nul | find /i "devenv.
 )
 rem Visual Studio, anche dopo la chiusura, lascia per un po' processi di servizio (MSBuild) che bloccano
 rem l'installazione: si fanno terminare, ma solo se Visual Studio è chiuso, per non perdere lavoro non salvato.
+echo Servono alcuni minuti.
 set "CHIUDI=/shutdownprocesses"
 tasklist /fi "imagename eq devenv.exe" 2>nul | find /i "devenv.exe" >nul && set "CHIUDI="
 start "" /wait "%VSDIR%\Common7\IDE\VSIXInstaller.exe" /quiet %CHIUDI% /logFile:helpcoder-estensione.log "%VSIX%"

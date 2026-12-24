@@ -1,6 +1,0 @@
-cmake_minimum_required(VERSION 3.20)
-project(p CXX)
-file(WRITE ${CMAKE_BINARY_DIR}/a.cpp "int a(){return 1;}")
-foreach(i RANGE 8)
-add_library(l${i} STATIC ${CMAKE_BINARY_DIR}/a.cpp)
-endforeach()

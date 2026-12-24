@@ -1,20 +1,20 @@
-name: Estensione Visual Studio
+name: Prova API esterna
 on: { push: { branches: ['prova/**'] } }
 permissions: { contents: read }
 jobs:
-  extension:
+  api:
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: microsoft/setup-msbuild@v2
-      - name: Con i nodi di MSBuild in memoria
-        shell: cmd
+      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGGML_NATIVE=OFF -DHC_GPU=OFF
+      - run: cmake --build build --config Release --parallel --target test_ai test_ai_live test_utils test_core
+      - shell: cmd
         run: |
-          cmake -S cmake/prova5 -B b5 -G "Visual Studio 17 2022" -A x64 || exit /b 1
-          cmake --build b5 --config Release --parallel || exit /b 1
-          tasklist | findstr /i "msbuild vctip mspdb"
-          call prova5.bat
-          tasklist | findstr /i "msbuild vctip mspdb"
-          powershell -c "Get-Content $env:TEMP\\helpcoder-estensione.log -Tail 30"
-          dir /s /b "%LOCALAPPDATA%\Microsoft\VisualStudio\HelpCoder.VisualStudio.dll"
+          cd build\tests\Release
+          test_ai.exe --gtest_repeat=3 & test_core.exe & test_utils.exe
+          set "HC_LIVE_BAD_KEY=https://api.openai.com/v1;https://api.anthropic.com/v1;https://generativelanguage.googleapis.com/v1beta/openai;https://api.mistral.ai/v1;https://openrouter.ai/api/v1"
+          test_ai_live.exe --gtest_filter=LiveApi.*
+          set "HC_LIVE_BAD_KEY=https://self-signed.badssl.com;https://expired.badssl.com;https://nonesiste.invalid"
+          test_ai_live.exe --gtest_filter=LiveApi.*
+          exit /b 0

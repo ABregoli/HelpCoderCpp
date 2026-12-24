@@ -1,6 +1,12 @@
 {
   "backend": "llamacpp-local",
   "contextSize": 8192,
+  "external": {
+    "advanced": "",
+    "approvedUrl": "",
+    "fast": "",
+    "medium": ""
+  },
   "llama": {
     "device": "auto",
     "model": ""
@@ -15,6 +21,7 @@
   "temperature": 0.2,
   "timeoutSeconds": 180,
   "urls": {
+    "external": "https://api.openai.com/v1",
     "llamacpp": "http://127.0.0.1:8080",
     "ollama": "http://127.0.0.1:11434"
   }

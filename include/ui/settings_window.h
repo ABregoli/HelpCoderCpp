@@ -22,6 +22,12 @@ private:
     [[nodiscard]] Settings collect() const;
     void showDevices(const std::vector<std::string>& gpus, const std::string& chosen);
     void showBackend();     ///< mostra solo i campi del backend scelto
+    void serviceChosen();
+    void showService();     ///< voce del menu e chiave salvata per l'indirizzo scritto
+    void checkExternal();
+    void forgetKey();
+    /// Controlla i dati dell'API esterna, chiede il consenso all'invio del codice e salva la chiave. false per restare nella finestra.
+    bool confirmExternal(Settings& s);
     void loadModel();
     void unloadModel();
     void chooseFile(Fl_Input* target, const char* title, const char* filter);

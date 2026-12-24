@@ -33,7 +33,9 @@ public:
     void onRemoved(const std::string& path);
     /// Risponde a una domanda sul suggerimento; il testo arriva tramite IAppEvents::onExplanation.
     void explain(const Suggestion& s, const std::string& question);
-    void queryModels(const ModelSettings& m);
+    void queryModels(const ModelSettings& m, const std::string& apiKey);
+    [[nodiscard]] ExternalApiInfo externalApi(const std::string& url) const;
+    std::string saveApiKey(const std::string& url, const std::string& key);
     void checkEngine();
     void queryGpus();
     void allowGpu() { engine_.allowGpu(); }

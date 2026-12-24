@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "ai/api_http.h"
 #include "ai/completion.h"
 #include "utils/logging.h"
 #include "utils/string_util.h"
@@ -39,8 +40,12 @@ void AiEngine::configure(const ModelSettings& m, bool enabled) {
         s.endpoint = m.inProcess() ? BackendFactory::Endpoint{{}, 0, m.llamaModel, m.contextSize, m.llamaDevice}
                                  : BackendFactory::Endpoint{m.url(), m.timeoutSeconds, {}, 0};
         const auto old = state();
-        if (old.backend && old.models.backend == m.backend && old.endpoint == s.endpoint) s.backend = old.backend;
-        else try { s.backend = factory_.create(m.backend, s.endpoint); }
+        if (old.backend && old.models.backend == m.backend && old.endpoint == s.endpoint && old.models.externalApproved == m.externalApproved) s.backend = old.backend;
+        else try {
+            if (m.external() && m.externalApproved != m.url() && !parseApiUrl(m.url()).local)
+                throw AiError(AiError::Kind::Blocked, "API esterna non attiva: conferma l'invio del codice in Impostazioni, scheda Modello AI");
+            s.backend = factory_.create(m.backend, s.endpoint);
+        }
         catch (const AiError& e) { s.error = e.what(); log::get()->error("[AI] {}", e.what()); }
     }
     // Lo stato precedente si distrugge fuori dal blocco: può dover liberare il modello.

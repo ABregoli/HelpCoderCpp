@@ -79,6 +79,14 @@ struct DownloadStatus {
     bool active = false;
 };
 
+/// Che cosa comporta usare un'API esterna.
+struct ExternalApiInfo {
+    std::string error;              ///< perché l'indirizzo non è ammesso; vuoto se va bene
+    std::string host;
+    bool local = false;             ///< server su questo computer: il codice non esce
+    bool hasKey = false;            ///< c'è una chiave salvata per questo server
+};
+
 /// Notifiche verso la UI. Arrivano da thread di lavoro: l'implementazione le porta sul Main Thread.
 class IAppEvents {
 public:
@@ -120,8 +128,11 @@ public:
     virtual void rollback(std::int64_t change) = 0;
     [[nodiscard]] virtual Settings settings() const = 0;
     virtual void updateSettings(const Settings&) = 0;
-    /// Interroga il server indicato senza salvare nulla.
-    virtual void queryModels(const ModelSettings&) = 0;
+    /// Interroga il server indicato senza salvare nulla. apiKey, se presente, vale al posto di quella salvata.
+    virtual void queryModels(const ModelSettings&, const std::string& apiKey) = 0;
+    [[nodiscard]] virtual ExternalApiInfo externalApi(const std::string& url) const = 0;
+    /// Conserva cifrata la chiave per quel server; vuota la elimina. Restituisce il motivo se non riesce.
+    virtual std::string saveApiKey(const std::string& url, const std::string& key) = 0;
     /// Avvia il motore AI, o riprova dopo un errore, con le impostazioni salvate.
     virtual void startEngine() = 0;
     /// Cerca le schede grafiche: la risposta arriva con onGpus.

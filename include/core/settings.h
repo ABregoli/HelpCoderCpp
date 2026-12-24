@@ -18,26 +18,33 @@ std::string_view toString(ModelTier) noexcept;
 /// Backend che carica un file GGUF nel programma con la libreria llama.cpp, senza server.
 inline constexpr std::string_view kLocalLlama = "llamacpp-local";
 
+/// Backend che invia le richieste a un'API compatibile con OpenAI, anche fuori da questo computer.
+inline constexpr std::string_view kExternalApi = "external";
+
 /// Valori di ModelSettings::llamaDevice; ogni altro è il nome di una scheda grafica.
 inline constexpr std::string_view kGpuAuto = "auto", kGpuNone = "cpu";
 
 /// Contenuto di models.json.
 struct ModelSettings {
     std::string backend{kLocalLlama};                      ///< chiave registrata in BackendFactory
-    std::map<std::string, std::string> urls{{"ollama", "http://127.0.0.1:11434"}, {"llamacpp", "http://127.0.0.1:8080"}};
+    std::map<std::string, std::string> urls{{"ollama", "http://127.0.0.1:11434"}, {"llamacpp", "http://127.0.0.1:8080"}, {std::string(kExternalApi), "https://api.openai.com/v1"}};
     std::string fast = "qwen2.5-coder:1.5b";
     std::string medium = "qwen2.5-coder:7b";
     std::string advanced = "qwen2.5-coder:14b";
     std::string embedding;                                 ///< vuoto = vettori lessicali calcolati localmente
     std::string llamaModel;                                ///< file .gguf caricato da kLocalLlama
     std::string llamaDevice{kGpuAuto};                     ///< dove eseguirlo
+    std::string externalFast, externalMedium, externalAdvanced;  ///< modelli di kExternalApi
+    std::string externalApproved;                          ///< indirizzo a cui l'utente ha accettato di inviare il codice
     double temperature = 0.2;
     int contextSize = 8192;
     int maxOutputTokens = 2048;
     int timeoutSeconds = 180;
 
     [[nodiscard]] bool inProcess() const { return backend == kLocalLlama; }
-    /// Con kLocalLlama ogni livello usa il file caricato e non c'è un modello per la ricerca semantica.
+    [[nodiscard]] bool external() const { return backend == kExternalApi; }
+    /// Con kLocalLlama ogni livello usa il file caricato e non c'è un modello per la ricerca semantica;
+    /// con kExternalApi quella ricerca resta su questo computer.
     [[nodiscard]] std::string model(ModelTier t) const;
     [[nodiscard]] std::string url() const;
     bool operator==(const ModelSettings&) const = default;

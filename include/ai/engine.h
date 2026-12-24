@@ -55,6 +55,10 @@ namespace protocol {
     std::string reviewSchema(const std::vector<Category>& categories);
     std::vector<Message> reviewPrompt(const ReviewRequest& r);
     std::vector<Message> explainPrompt(const ExplainRequest& r);
+    /// Completamento per i modelli di conversazione, che non conoscono i segnaposto del completamento.
+    std::vector<Message> completionPrompt(const CompletionRequest& r);
+    /// Toglie dalla risposta il blocco Markdown e la parte di riga già scritta prima del cursore.
+    std::string cleanCompletion(std::string_view before, std::string_view answer);
     /// Trasforma la risposta in suggerimenti ancorati al codice reale. discarded conta quelli inutilizzabili.
     /// Lancia AiError::BadResponse se non contiene alcun JSON leggibile.
     std::vector<Suggestion> parseReview(const std::string& response, const ReviewRequest& r, int* discarded = nullptr);
@@ -68,6 +72,7 @@ public:
     explicit AiEngine(BackendFactory factory = {});
     /// Con enabled=false nessun collegamento viene aperto. Il backend resta lo stesso se le sue impostazioni non cambiano,
     /// così un modello già caricato non viene ricaricato.
+    /// Un'API esterna si usa solo se m.externalApproved coincide con il suo indirizzo.
     void configure(const ModelSettings& m, bool enabled);
     [[nodiscard]] bool enabled() const;
     [[nodiscard]] EngineHealth health(std::stop_token st = {}) const;

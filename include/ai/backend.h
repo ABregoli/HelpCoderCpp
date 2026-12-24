@@ -1,6 +1,6 @@
 #pragma once
 /// @file backend.h
-/// Interfaccia astratta dei motori AI locali e registro delle implementazioni.
+/// Interfaccia astratta dei motori AI e registro delle implementazioni.
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -39,7 +39,7 @@ struct CompletionRequest {
     std::string file;      ///< nome da mostrare al modello
     std::string context;   ///< altre parti utili del progetto; un backend può ignorarle
     int maxTokens = 128;
-    /// Riceve il testo prodotto finora; true ferma il modello. I server esterni si fermano solo a maxTokens.
+    /// Riceve il testo prodotto finora; true ferma il modello. Ollama e llama-server si fermano solo a maxTokens.
     std::function<bool(std::string_view)> enough;
 };
 /// Dove gira il modello caricato.
@@ -78,19 +78,22 @@ public:
         int contextSize = 8192;      ///< idem: si decide al caricamento
         std::string device{kGpuAuto};  ///< idem: kGpuAuto, kGpuNone o il nome di una scheda grafica
         std::filesystem::path gpuMarker{};  ///< idem: vedi GpuTrial; lo riempie create()
+        std::filesystem::path keys{};       ///< file delle chiavi, solo per kExternalApi; lo riempie create()
+        std::string apiKey{};               ///< idem: chiave da provare al posto di quella salvata
         bool operator==(const Endpoint&) const = default;
     };
     using Creator = std::function<std::unique_ptr<IAiBackend>(const Endpoint&)>;
-    /// Contiene già "ollama", "llamacpp" e kLocalLlama.
+    /// Contiene già "ollama", "llamacpp", kLocalLlama e kExternalApi.
     BackendFactory();
     void add(const std::string& name, Creator c) { creators_[name] = std::move(c); }
-    /// Cartella in cui ricordare che la scheda grafica ha chiuso il programma. Vuota: non si ricorda.
-    void setStateDir(const std::filesystem::path& dir) { gpuMarker_ = dir / "scheda-grafica.prova"; }
+    /// Cartella per le chiavi API e per ricordare che la scheda grafica ha chiuso il programma. Senza, non si conserva nulla.
+    void setStateDir(const std::filesystem::path& dir) { gpuMarker_ = dir / "scheda-grafica.prova"; keys_ = dir / "chiavi-api.dat"; }
     [[nodiscard]] const std::filesystem::path& gpuMarker() const { return gpuMarker_; }
-    /// Lancia AiError se il nome è sconosciuto o l'indirizzo non è locale.
+    [[nodiscard]] const std::filesystem::path& keys() const { return keys_; }
+    /// Lancia AiError se il nome è sconosciuto o l'indirizzo non è ammesso.
     [[nodiscard]] std::unique_ptr<IAiBackend> create(const std::string& name, const Endpoint& e) const;
 private:
     std::map<std::string, Creator> creators_;
-    std::filesystem::path gpuMarker_;
+    std::filesystem::path gpuMarker_, keys_;
 };
 } // namespace hc::ai

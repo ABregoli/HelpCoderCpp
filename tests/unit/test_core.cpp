@@ -72,6 +72,8 @@ TEST(Settings, RoundTripAndClamp) {
     s.window.dock = DockSide::Right;
     s.models.urls["ollama"] = "http://localhost:9999";
     s.excludedFiles = {"generated_*.cpp"};
+    s.models.externalFast = "veloce";
+    s.models.externalApproved = "https://esempio.it/v1";
     store.save(s);
     auto r = store.load();
     EXPECT_EQ(r.debounceMs, 100);

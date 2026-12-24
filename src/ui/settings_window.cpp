@@ -11,6 +11,7 @@
 #include <FL/Fl_Input.H>
 #include <FL/Fl_Input_Choice.H>
 #include <FL/Fl_Native_File_Chooser.H>
+#include <FL/Fl_Secret_Input.H>
 #include <FL/Fl_Spinner.H>
 #include <FL/Fl_Tabs.H>
 #include <FL/Fl_Value_Slider.H>
@@ -53,8 +54,13 @@ private:
 };
 void range(Fl_Spinner* s, double lo, double hi, double step) { s->range(lo, hi); s->step(step); }
 void options(Fl_Choice* c, std::initializer_list<const char*> items) { for (const auto* i : items) c->add(i); c->value(0); }
-constexpr std::array<const char*, 3> kBackends{"ollama", "llamacpp-local", "llamacpp"};
-constexpr std::size_t kLocalLlama = 1;
+constexpr std::array<const char*, 4> kBackends{"ollama", "llamacpp-local", "llamacpp", "external"};
+constexpr std::size_t kLocalLlama = 1, kExternal = 3;
+/// Servizi con un'API compatibile con OpenAI. L'ultima voce del menu lascia scrivere l'indirizzo.
+struct Service { const char *name, *url; };
+constexpr std::array<Service, 5> kServices{{{"OpenAI", "https://api.openai.com/v1"}, {"Anthropic (Claude)", "https://api.anthropic.com/v1"},
+                                            {"Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"}, {"Mistral", "https://api.mistral.ai/v1"},
+                                            {"OpenRouter", "https://openrouter.ai/api/v1"}}};
 Fl_Box* note(int x, int y, int w, int h = 28) {
     auto* b = new Fl_Box(x, y, w, h);
     b->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
@@ -63,6 +69,11 @@ Fl_Box* note(int x, int y, int w, int h = 28) {
     return b;
 }
 void setNote(Fl_Box* b, const std::string& text) { b->copy_label(text.c_str()); b->copy_tooltip(text.c_str()); }
+void fill(Fl_Input_Choice* c, const std::vector<std::string>& names) {
+    c->clear();
+    // In FLTK '/' crea un sottomenu: va protetto.
+    for (const auto& n : names) c->add(util::replaceAll(n, "/", "\\/").c_str());
+}
 std::string gigabytes(std::uintmax_t n) {
     char t[32];
     std::snprintf(t, sizeof t, "%.1f GB", static_cast<double>(n) / 1e9);
@@ -84,7 +95,11 @@ struct SettingsWindow::Fields {
     std::vector<ModelOffer> offers;
     std::vector<std::string> gpus;
     bool downloading = false;
-    std::vector<Fl_Widget*> remoteOnly, localOnly;   ///< campi alternativi, nello stesso spazio
+    Fl_Choice* service;
+    Fl_Input *externalUrl, *apiKey;
+    std::array<Fl_Input_Choice*, 3> externalModels;
+    Fl_Box* externalStatus;
+    std::vector<Fl_Widget*> remoteOnly, localOnly, externalOnly;   ///< campi alternativi, nello stesso spazio
     std::size_t shown = 0;
     Fl_Value_Slider* temperature;
     Fl_Spinner *context, *maxTokens, *timeout, *debounce, *typing, *poll, *port, *monitor, *sideWidth, *bottomHeight;
@@ -94,7 +109,7 @@ struct SettingsWindow::Fields {
 };
 
 SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings&)> onSaved)
-    : Fl_Double_Window(720, 600, "Impostazioni"), actions_(a), onSaved_(std::move(onSaved)), f_(std::make_unique<Fields>()) {
+    : Fl_Double_Window(720, 640, "Impostazioni"), actions_(a), onSaved_(std::move(onSaved)), f_(std::make_unique<Fields>()) {
     auto& f = *f_;
     color(theme().background);
     auto* tabs = new Fl_Tabs(10, 10, w() - 20, h() - 66);
@@ -105,18 +120,37 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
     };
     {
         auto p = page("Modello AI");
-        f.ai = p.check("Usa il modello AI locale");
+        f.ai = p.check("Usa il modello AI");
         f.backend = p.add<Fl_Choice>("Backend AI");
-        options(f.backend, {"Ollama", "llama.cpp integrato", "llama.cpp server già avviato"});
+        options(f.backend, {"Ollama", "llama.cpp integrato", "llama.cpp server già avviato", "API esterna (Internet)"});
         const int top = p.y();
         f.url = p.add<Fl_Input>("URL del server locale", "Sono accettati solo indirizzi di questo computer (localhost, 127.x.x.x, ::1)");
         f.models[0] = p.add<Fl_Input_Choice>("Modello leggero (analisi veloce)");
         f.models[1] = p.add<Fl_Input_Choice>("Modello medio (ricerca bug)");
         f.models[2] = p.add<Fl_Input_Choice>("Modello avanzato (architettura)");
         f.models[3] = p.add<Fl_Input_Choice>("Modello per la ricerca semantica", "Vuoto: indice lessicale calcolato dal programma, senza modello");
-        auto* check = new FlatButton(30 + kLabel, p.y(), 170, 28, "Verifica e leggi modelli", [this] { f_->modelStatus->copy_label("Collegamento in corso…"); actions_.queryModels(collect().models); });
+        auto* check = new FlatButton(30 + kLabel, p.y(), 170, 28, "Verifica e leggi modelli", [this] { f_->modelStatus->copy_label("Collegamento in corso…"); actions_.queryModels(collect().models, {}); });
         f.modelStatus = note(30 + kLabel + 180, p.y(), w() - 70 - kLabel - 180);
         f.remoteOnly = {f.url, f.models[0], f.models[1], f.models[2], f.models[3], check, f.modelStatus};
+
+        p.back(top);
+        f.service = p.add<Fl_Choice>("Servizio", "Oppure un altro servizio con un'API compatibile con OpenAI: scrivi il suo indirizzo");
+        for (const auto& s : kServices) f.service->add(s.name);
+        f.service->add("Altro");
+        f.service->callback([](Fl_Widget*, void* v) { static_cast<SettingsWindow*>(v)->serviceChosen(); }, this);
+        f.externalUrl = p.add<Fl_Input>("Indirizzo dell'API", "Deve iniziare con https://");
+        f.externalUrl->when(FL_WHEN_CHANGED);
+        f.externalUrl->callback([](Fl_Widget*, void* v) { static_cast<SettingsWindow*>(v)->showService(); }, this);
+        f.apiKey = p.add<Fl_Secret_Input>("Chiave API", "Si crea nel sito del servizio. Viene cifrata e resta su questo computer", w() - 70 - kLabel - 110);
+        auto* forget = new FlatButton(w() - 140, p.y() - kRow, 100, 26, "Elimina", [this] { forgetKey(); });
+        forget->tooltip("Elimina da questo computer la chiave salvata per questo servizio");
+        f.externalModels[0] = p.add<Fl_Input_Choice>("Modello leggero (analisi veloce)", "Usato anche da Realtime code: scegline uno veloce ed economico");
+        f.externalModels[1] = p.add<Fl_Input_Choice>("Modello medio (ricerca bug)", "Vuoto: usa uno degli altri");
+        f.externalModels[2] = p.add<Fl_Input_Choice>("Modello avanzato (architettura)", "Vuoto: usa uno degli altri");
+        auto* checkApi = new FlatButton(30 + kLabel, p.y(), 170, 28, "Verifica e leggi modelli", [this] { checkExternal(); });
+        f.externalStatus = note(30 + kLabel + 180, p.y() - 4, w() - 70 - kLabel - 180, 36);
+        f.externalStatus->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP | FL_ALIGN_WRAP);
+        f.externalOnly = {f.service, f.externalUrl, f.apiKey, forget, f.externalModels[0], f.externalModels[1], f.externalModels[2], checkApi, f.externalStatus};
         const int bottom = p.y();
 
         p.back(top);
@@ -187,7 +221,7 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
         f.remember = p.check("Usa le preferenze apprese nei suggerimenti");
         f.learningExcluded = p.add<Fl_Input>("Progetti esclusi", "Percorsi separati da punto e virgola");
         p.skip(20);
-        f.network = p.check("Consenti i collegamenti locali", "Disattivato: il programma non apre alcun collegamento, nemmeno verso questo computer");
+        f.network = p.check("Consenti i collegamenti di rete", "Disattivato: il programma non apre alcun collegamento, nemmeno verso questo computer");
         f.editor = p.check("Accetta il collegamento degli editor");
         f.inlined = p.check("Mostra i suggerimenti nel codice, in trasparenza", "Negli editor collegati, a fine riga. Il file cambia solo se accetti");
         f.realtime = p.check("Realtime code: proponi il completamento mentre scrivi", "Negli editor collegati, nel punto del cursore. Tab lo accetta, Esc lo nasconde");
@@ -213,6 +247,7 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
     new FlatButton(w() - 232, h() - 44, 110, 32, "Salva", [this] {
         auto s = collect();
         s.clamp();
+        if (!confirmExternal(s)) return;
         actions_.updateSettings(s);
         hide();
         onSaved_(s);
@@ -237,7 +272,13 @@ void SettingsWindow::load(const Settings& s) {
     const auto backend = std::find(kBackends.begin(), kBackends.end(), s.models.backend);
     f.shown = backend == kBackends.end() ? 0 : static_cast<std::size_t>(backend - kBackends.begin());
     f.backend->value(static_cast<int>(f.shown));
-    f.url->value(f.urls[kBackends[f.shown]].c_str());
+    if (f.shown != kLocalLlama && f.shown != kExternal) f.url->value(f.urls[kBackends[f.shown]].c_str());
+    f.externalUrl->value(f.urls[kBackends[kExternal]].c_str());
+    f.apiKey->value("");
+    f.externalModels[0]->value(s.models.externalFast.c_str());
+    f.externalModels[1]->value(s.models.externalMedium.c_str());
+    f.externalModels[2]->value(s.models.externalAdvanced.c_str());
+    showService();
     f.llamaModel->value(s.models.llamaModel.c_str());
     showDevices(f.gpus, s.models.llamaDevice);
     showBackend();
@@ -286,7 +327,10 @@ Settings SettingsWindow::collect() const {
     s.aiEnabled = f.ai->value() != 0;
     s.models.backend = backend;
     s.models.urls = f.urls;
-    if (!s.models.inProcess()) s.models.urls[backend] = std::string(util::trim(f.url->value()));
+    if (!s.models.inProcess() && !s.models.external()) s.models.urls[backend] = std::string(util::trim(f.url->value()));
+    s.models.urls[kBackends[kExternal]] = std::string(util::trim(f.externalUrl->value()));
+    const std::array<std::string*, 3> ext{&s.models.externalFast, &s.models.externalMedium, &s.models.externalAdvanced};
+    for (std::size_t i = 0; i < 3; ++i) *ext[i] = std::string(util::trim(f.externalModels[i]->value() ? f.externalModels[i]->value() : ""));
     s.models.llamaModel = std::string(util::trim(f.llamaModel->value()));
     const std::array<std::string*, 4> m{&s.models.fast, &s.models.medium, &s.models.advanced, &s.models.embedding};
     for (std::size_t i = 0; i < 4; ++i) *m[i] = std::string(util::trim(f.models[i]->value() ? f.models[i]->value() : ""));
@@ -332,13 +376,69 @@ void SettingsWindow::showBackend() {
     auto& f = *f_;
     const auto now = static_cast<std::size_t>(f.backend->value());
     if (now != f.shown) {
-        if (f.shown != kLocalLlama) f.urls[kBackends[f.shown]] = f.url->value();
-        if (now != kLocalLlama) f.url->value(f.urls[kBackends[now]].c_str());
+        const auto usesUrl = [](std::size_t b) { return b != kLocalLlama && b != kExternal; };
+        if (usesUrl(f.shown)) f.urls[kBackends[f.shown]] = f.url->value();
+        if (usesUrl(now)) f.url->value(f.urls[kBackends[now]].c_str());
         f.shown = now;
     }
-    for (auto* w : f.remoteOnly) if (now == kLocalLlama) w->hide(); else w->show();
-    for (auto* w : f.localOnly) if (now == kLocalLlama) w->show(); else w->hide();
+    const auto showIf = [](const std::vector<Fl_Widget*>& v, bool on) { for (auto* w : v) if (on) w->show(); else w->hide(); };
+    showIf(f.remoteOnly, now != kLocalLlama && now != kExternal);
+    showIf(f.localOnly, now == kLocalLlama);
+    showIf(f.externalOnly, now == kExternal);
+    if (now == kExternal) f.timeout->show();
     redraw();
+}
+void SettingsWindow::serviceChosen() {
+    auto& f = *f_;
+    const auto i = static_cast<std::size_t>(std::max(0, f.service->value()));
+    const std::string url = i < kServices.size() ? kServices[i].url : "";
+    if (url == f.externalUrl->value()) return;
+    f.externalUrl->value(url.c_str());
+    f.apiKey->value("");
+    // I nomi dei modelli di un servizio non valgono per un altro.
+    for (auto* c : f.externalModels) { c->clear(); c->value(""); }
+    showService();
+}
+void SettingsWindow::showService() {
+    auto& f = *f_;
+    const std::string url(util::trim(f.externalUrl->value()));
+    const auto it = std::find_if(kServices.begin(), kServices.end(), [&](const auto& s) { return url == s.url; });
+    f.service->value(static_cast<int>(it - kServices.begin()));
+    setNote(f.externalStatus, actions_.externalApi(url).hasKey ? "Chiave già salvata: lascia vuoto il campo per usarla." : "");
+}
+void SettingsWindow::checkExternal() {
+    setNote(f_->externalStatus, "Collegamento in corso…");
+    actions_.queryModels(collect().models, std::string(util::trim(f_->apiKey->value())));
+}
+void SettingsWindow::forgetKey() {
+    const std::string url(util::trim(f_->externalUrl->value()));
+    f_->apiKey->value("");
+    const auto error = actions_.saveApiKey(url, {});
+    setNote(f_->externalStatus, error.empty() ? "Nessuna chiave salvata per questo servizio." : error);
+}
+bool SettingsWindow::confirmExternal(Settings& s) {
+    auto& m = s.models;
+    if (!m.external()) return true;
+    const auto url = m.url();
+    const auto info = actions_.externalApi(url);
+    const std::string key(util::trim(f_->apiKey->value()));
+    const auto refuse = [](const std::string& why) { fl_alert("%s", why.c_str()); return false; };
+    if (!info.error.empty()) return refuse(info.error);
+    if (s.aiEnabled) {
+        if (key.empty() && !info.hasKey && !info.local) return refuse("Inserisci la chiave API di " + info.host + ".");
+        if (m.externalFast.empty() && m.externalMedium.empty() && m.externalAdvanced.empty()) return refuse("Indica almeno un modello. \"Verifica e leggi modelli\" mostra quelli disponibili.");
+        if (!info.local && m.externalApproved != url) {
+            if (fl_choice("Inviare il codice a %s?\n\nCon l'API esterna il programma invia da solo, mentre lavori:\n- il codice del file che stai modificando;\n- le parti del progetto collegate;\n"
+                          "- le abitudini di scrittura apprese, se attive.\n\nIl servizio può far pagare ogni richiesta e conservare i dati secondo le proprie regole.\nCon Realtime code le richieste sono molte: una a ogni pausa.",
+                          "Annulla", "Accetta e attiva", nullptr, info.host.c_str()) != 1) return false;
+            m.externalApproved = url;
+        }
+    }
+    if (!key.empty()) {
+        if (const auto error = actions_.saveApiKey(url, key); !error.empty()) return refuse(error);
+        f_->apiKey->value("");
+    }
+    return true;
 }
 void SettingsWindow::chooseFile(Fl_Input* target, const char* title, const char* filter) {
     Fl_Native_File_Chooser c(Fl_Native_File_Chooser::BROWSE_FILE);
@@ -432,12 +532,14 @@ void SettingsWindow::setDownload(const DownloadStatus& d) {
 }
 void SettingsWindow::setModels(const std::vector<std::string>& models, const std::string& error) {
     auto& f = *f_;
+    if (static_cast<std::size_t>(f.backend->value()) == kExternal) {
+        setNote(f.externalStatus, error.empty() ? std::to_string(models.size()) + " modelli disponibili" : error);
+        if (error.empty()) for (auto* c : f.externalModels) fill(c, models);
+        f.externalStatus->parent()->redraw();
+        return;
+    }
     if (!error.empty()) { f.modelStatus->copy_label(error.c_str()); f.modelStatus->copy_tooltip(error.c_str()); return; }
     f.modelStatus->copy_label((std::to_string(models.size()) + " modelli disponibili").c_str());
-    for (auto* c : f.models) {
-        c->clear();
-        // In FLTK '/' crea un sottomenu: va protetto.
-        for (const auto& m : models) c->add(util::replaceAll(m, "/", "\\/").c_str());
-    }
+    for (auto* c : f.models) fill(c, models);
 }
 } // namespace hc::ui
