@@ -107,6 +107,7 @@ std::string AiEngine::complete(CompletionRequest r, std::stop_token st) const {
     const CompletionPoint point(std::move(r.before), std::move(r.after));
     r.before = point.before();
     r.after = point.after();
+    r.contextSize = s.models.contextSize;
     r.enough = [&point](std::string_view text) { return point.enough(text); };
     std::string text;
     withModel(s, ModelTier::Fast, [&](const std::string& name) { r.model = name; text = s.backend->complete(r, st); });

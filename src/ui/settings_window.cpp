@@ -57,10 +57,12 @@ void options(Fl_Choice* c, std::initializer_list<const char*> items) { for (cons
 constexpr std::array<const char*, 4> kBackends{"ollama", "llamacpp-local", "llamacpp", "external"};
 constexpr std::size_t kLocalLlama = 1, kExternal = 3;
 /// Servizi con un'API compatibile con OpenAI. L'ultima voce del menu lascia scrivere l'indirizzo.
-struct Service { const char *name, *url; };
-constexpr std::array<Service, 5> kServices{{{"OpenAI", "https://api.openai.com/v1"}, {"Anthropic (Claude)", "https://api.anthropic.com/v1"},
-                                            {"Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"}, {"Mistral", "https://api.mistral.ai/v1"},
-                                            {"OpenRouter", "https://openrouter.ai/api/v1"}}};
+/// context: contesto predefinito del server, 0 se è più grande di quanto serve.
+struct Service { const char *name, *url; int context; };
+constexpr std::array<Service, 6> kServices{{{"clusterAI (questo computer)", "http://127.0.0.1:8080/v1", 4096},
+                                            {"OpenAI", "https://api.openai.com/v1", 0}, {"Anthropic (Claude)", "https://api.anthropic.com/v1", 0},
+                                            {"Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", 0}, {"Mistral", "https://api.mistral.ai/v1", 0},
+                                            {"OpenRouter", "https://openrouter.ai/api/v1", 0}}};
 Fl_Box* note(int x, int y, int w, int h = 28) {
     auto* b = new Fl_Box(x, y, w, h);
     b->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
@@ -399,6 +401,10 @@ void SettingsWindow::serviceChosen() {
     // I nomi dei modelli di un servizio non valgono per un altro.
     for (auto* c : f.externalModels) { c->clear(); c->value(""); }
     showService();
+    if (i < kServices.size() && kServices[i].context > 0) {
+        f.context->value(kServices[i].context);
+        setNote(f.externalStatus, "Contesto: " + std::to_string(kServices[i].context) + ", come nel server. Se lo cambi lì, cambialo qui.");
+    }
 }
 void SettingsWindow::showService() {
     auto& f = *f_;
@@ -534,8 +540,12 @@ void SettingsWindow::setDownload(const DownloadStatus& d) {
 void SettingsWindow::setModels(const std::vector<std::string>& models, const std::string& error) {
     auto& f = *f_;
     if (static_cast<std::size_t>(f.backend->value()) == kExternal) {
-        setNote(f.externalStatus, error.empty() ? std::to_string(models.size()) + " modelli disponibili" : error);
-        if (error.empty()) for (auto* c : f.externalModels) fill(c, models);
+        setNote(f.externalStatus, error.empty() ? (models.size() == 1 ? "1 modello disponibile" : std::to_string(models.size()) + " modelli disponibili") : error);
+        if (error.empty()) {
+            for (auto* c : f.externalModels) fill(c, models);
+            const bool none = std::all_of(f.externalModels.begin(), f.externalModels.end(), [](auto* c) { return !c->value() || !*c->value(); });
+            if (none && models.size() == 1) f.externalModels[0]->value(models[0].c_str());
+        }
         f.externalStatus->parent()->redraw();
         return;
     }

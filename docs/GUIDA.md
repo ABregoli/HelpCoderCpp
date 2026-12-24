@@ -95,7 +95,7 @@ Con **llama.cpp server già avviato** il programma si collega a un `llama-server
 
 ### API esterna
 
-Al posto del modello integrato puoi usare un altro motore raggiungibile via API: un server su questo computer o nella rete locale, oppure un servizio su Internet con la tua chiave. Vanno bene i servizi con un'API compatibile con OpenAI (`/chat/completions`): il menu propone OpenAI, Anthropic, Google Gemini, Mistral e OpenRouter, e **Altro** accetta qualsiasi indirizzo. Con `http://` sono ammessi solo questo computer e la rete locale, per esempio `http://192.168.1.20:8000/v1`.
+Al posto del modello integrato puoi usare un altro motore raggiungibile via API: un server su questo computer o nella rete locale, oppure un servizio su Internet con la tua chiave. Vanno bene i servizi con un'API compatibile con OpenAI (`/chat/completions`): il menu propone clusterAI, OpenAI, Anthropic, Google Gemini, Mistral e OpenRouter, e **Altro** accetta qualsiasi indirizzo. Con `http://` sono ammessi solo questo computer e la rete locale, per esempio `http://192.168.1.20:8000/v1`.
 
 1. In **Impostazioni**, scheda **Modello AI**, scegli **API esterna** come backend.
 2. Scegli il **Servizio** e incolla la **Chiave API**, che si crea nel sito del servizio. Per un server locale è facoltativa.
@@ -111,6 +111,14 @@ Da quel momento, mentre lavori, il programma invia da solo il codice che stai mo
 - la conferma vale per quell'indirizzo. Se lo cambi viene chiesta di nuovo;
 - la chiave viene cifrata da Windows per il tuo account e inviata solo al server per cui l'hai inserita. **Elimina** la toglie dal computer;
 - la ricerca semantica nel progetto resta sempre sul tuo computer.
+
+Con **clusterAI** sullo stesso computer:
+
+1. Avvia clusterAI e carica un modello.
+2. Scegli il servizio **clusterAI (questo computer)**. Se hai cambiato la porta 8080 correggi l'indirizzo.
+3. Premi **Verifica e leggi modelli**: il modello caricato viene scritto da solo. La chiave serve soltanto se in clusterAI è attiva l'API aperta alla rete.
+
+HelpCoderCpp porta la **Dimensione del contesto** a 4096 token, il valore predefinito di clusterAI. Se possibile portala a 8192 in entrambi i programmi: il modello vede più codice del progetto.
 
 Per tornare al modello locale scegli di nuovo **llama.cpp integrato**.
 

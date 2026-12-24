@@ -41,7 +41,7 @@ Con **API esterna**:
 | Modello leggero, medio, avanzato | Vuoti | Gli stessi compiti della tabella precedente. Ne basta uno |
 | Tempo massimo (secondi) | 180 | Da 5 a 3600 |
 
-Alla **Lunghezza massima risposta** si aggiungono 4096 token, che i modelli capaci di ragionare consumano prima di rispondere. Se un modello rifiuta un parametro, per esempio la temperatura, il programma riprova senza.
+Alla **Lunghezza massima risposta** si aggiungono 4096 token, che i modelli capaci di ragionare consumano prima di rispondere. Con un server su questo computer o in rete locale la risposta usa solo lo spazio che resta nella **Dimensione del contesto**, che dev'essere uguale a quella del server. Se un modello rifiuta un parametro, per esempio la temperatura, il programma riprova senza.
 
 **Verifica e leggi modelli** prova il collegamento ed elenca i modelli disponibili. Non invia codice.
 

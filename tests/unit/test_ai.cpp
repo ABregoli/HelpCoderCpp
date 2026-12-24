@@ -305,8 +305,7 @@ TEST(ExternalApi, SendsTheKeyAndAdaptsToTheModel) {
         seen.push_back(j);
         const auto refuse = [&](const char* why) { r.status = 400; r.set_content(json{{"error", {{"message", why}}}}.dump(), "application/json"); };
         if (j.contains("temperature")) refuse("Unsupported value: 'temperature' does not support 0.5 with this model.");
-        else if (j.contains("response_format")) refuse("response_format is not available");
-        else if (j.contains("max_completion_tokens")) refuse("Unknown field: max_completion_tokens");
+        else if (j.contains("response_format")) refuse("this JSON schema is not available");
         else r.set_content(kEvents, "text/event-stream");
     });
     s.http.Get("/v1/models", [](const httplib::Request&, httplib::Response& r) { r.set_content(R"({"data":[{"id":"z"},{"id":"a"}]})", "application/json"); });
@@ -320,7 +319,8 @@ TEST(ExternalApi, SendsTheKeyAndAdaptsToTheModel) {
     EXPECT_EQ(r.promptTokens, 3);
     EXPECT_EQ(auth, "Bearer sk-prova");
     ASSERT_EQ(seen.size(), 4u);
-    EXPECT_EQ(seen[0]["response_format"]["json_schema"]["schema"]["properties"]["t"], json({{"type", "string"}}));
+    EXPECT_EQ(seen[0]["response_format"]["json_schema"]["schema"]["properties"]["t"]["maxLength"], 9);
+    EXPECT_EQ(seen[2]["response_format"]["json_schema"]["schema"]["properties"]["t"], json({{"type", "string"}}));
     EXPECT_TRUE(seen[3].contains("max_tokens"));
     EXPECT_NE(seen[3]["messages"].back()["content"].get<std::string>().find("JSON Schema"), std::string::npos) << "senza response_format lo schema va nel testo";
     b->chat(ask, {}, {});
@@ -423,4 +423,32 @@ TEST(ExternalApi, NeedsConsentForThatAddress) {
     m.embedding = "vettori";
     e.configure(m, true);
     EXPECT_EQ(e.embeddingModel(), "") << "l'indice del progetto non esce dal computer";
+}
+TEST(ExternalApi, OwnServerWithASmallContext) {
+    Server s;
+    json seen;
+    bool full = false;
+    s.http.Post("/v1/chat/completions", [&](const httplib::Request& q, httplib::Response& r) {
+        seen = json::parse(q.body);
+        if (full) { r.status = 400; r.set_content(R"({"error":{"message":"the request exceeds the available context size"}})", "application/json"); }
+        else r.set_content(kEvents, "text/event-stream");
+    });
+    s.start();
+    const auto b = external(s, "");
+    const std::string text(3000, 'x');
+    b->chat({"m", {{"user", text}}, 0, 4096, 1024, ""}, {}, {});
+    EXPECT_LE(seen["max_tokens"].get<int>(), 4096 - 1000) << "domanda e risposta stanno nel contesto";
+    EXPECT_GE(seen["max_tokens"].get<int>(), 1024);
+    std::string before;
+    for (int i = 0; i < 2000; ++i) before += "int riga" + std::to_string(i) + ";\n";
+    CompletionRequest c{"m", before + "int fine = ", ";\n", "a.cpp", "struct Contorno;", 128, {}};
+    c.contextSize = 4096;
+    b->complete(c, {});
+    const auto prompt = seen["messages"][1]["content"].get<std::string>();
+    EXPECT_LT(prompt.size() / 3, 4096u - 128u);
+    EXPECT_NE(prompt.find("int fine = <CURSOR>;"), std::string::npos);
+    EXPECT_EQ(prompt.find("int riga0;"), std::string::npos);
+    full = true;
+    try { b->chat({"m", {{"user", "x"}}, 0, 4096, 1024, ""}, {}, {}); FAIL(); }
+    catch (const AiError& e) { EXPECT_NE(std::string(e.what()).find("Dimensione del contesto"), std::string::npos); }
 }

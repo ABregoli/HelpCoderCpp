@@ -39,6 +39,7 @@
 | … non accetta la chiave API | La chiave è sbagliata, scaduta o di un altro servizio. Incollala di nuovo |
 | … ha rifiutato la richiesta: limite di utilizzo raggiunto o credito esaurito | Controlla credito e limiti nel sito del servizio. Spegnere **Realtime code** riduce molto le richieste |
 | Modello non disponibile su … | Scegli il nome dall'elenco di **Verifica e leggi modelli** |
+| Il codice da analizzare supera il contesto di … | La **Dimensione del contesto** dev'essere uguale a quella del server. In alternativa aumentala nel server |
 | API esterna non raggiungibile | Controlla Internet e l'indirizzo. Un certificato non valido viene sempre rifiutato |
 | … ha esaurito i token prima di rispondere | Aumenta la **Lunghezza massima risposta** o scegli un modello più leggero |
 | Le risposte sono lente | Controlla **Motore AI**: con `CPU` è normale. Usa il modello 1.5B o una [scheda grafica](GUIDA.md#scheda-grafica) |
