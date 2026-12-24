@@ -14,7 +14,11 @@ if defined PAUSA tasklist /fi "imagename eq devenv.exe" 2>nul | find /i "devenv.
     echo Salva il lavoro e chiudi Visual Studio, poi premi un tasto per installare l'estensione.
     pause >nul
 )
-start "" /wait "%VSDIR%\Common7\IDE\VSIXInstaller.exe" /quiet /logFile:helpcoder-estensione.log "%VSIX%"
+rem Visual Studio, anche dopo la chiusura, lascia per un po' processi di servizio (MSBuild) che bloccano
+rem l'installazione: si fanno terminare, ma solo se Visual Studio è chiuso, per non perdere lavoro non salvato.
+set "CHIUDI=/shutdownprocesses"
+tasklist /fi "imagename eq devenv.exe" 2>nul | find /i "devenv.exe" >nul && set "CHIUDI="
+start "" /wait "%VSDIR%\Common7\IDE\VSIXInstaller.exe" /quiet %CHIUDI% /logFile:helpcoder-estensione.log "%VSIX%"
 rem 1001: questa versione è già presente.
 if errorlevel 1 if not errorlevel 1001 goto :estensione
 if errorlevel 1002 goto :estensione

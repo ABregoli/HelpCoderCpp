@@ -15,13 +15,6 @@ jobs:
           cmake --build b5 --config Release --parallel || exit /b 1
           tasklist | findstr /i "msbuild vctip mspdb"
           call prova5.bat
-          powershell -c "Get-Content $env:TEMP\\helpcoder-estensione.log -Tail 45"
-          taskkill /f /im MSBuild.exe
-          rmdir /s /q b5
-          set MSBUILDDISABLENODEREUSE=1
-          cmake -S cmake/prova5 -B b5 -G "Visual Studio 17 2022" -A x64 || exit /b 1
-          cmake --build b5 --config Release --parallel || exit /b 1
           tasklist | findstr /i "msbuild vctip mspdb"
-          call prova5.bat
-          powershell -c "Get-Content $env:TEMP\\helpcoder-estensione.log -Tail 25"
+          powershell -c "Get-Content $env:TEMP\\helpcoder-estensione.log -Tail 30"
           dir /s /b "%LOCALAPPDATA%\Microsoft\VisualStudio\HelpCoder.VisualStudio.dll"
