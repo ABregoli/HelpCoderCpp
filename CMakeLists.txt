@@ -50,7 +50,7 @@ endfunction()
 
 hc_module(utils DEPS spdlog::spdlog Threads::Threads)
 if(WIN32)
-  target_link_libraries(hc_utils PUBLIC psapi)
+  target_link_libraries(hc_utils PUBLIC psapi crypt32)
 endif()
 hc_module(core DEPS hc_utils PRIVATE_DEPS nlohmann_json::nlohmann_json)
 hc_module(database DEPS hc_core PRIVATE_DEPS hc_sqlite nlohmann_json::nlohmann_json)

@@ -6,8 +6,8 @@ Si aprono con **Impostazioni** nella dashboard e valgono dopo **Salva**. Fuori d
 
 | Opzione | Predefinito | Note |
 | --- | --- | --- |
-| Usa il modello AI locale | Sì | Se disattivato restano regole e clang-tidy |
-| Backend AI | llama.cpp integrato | Oppure Ollama, o llama.cpp server già avviato |
+| Usa il modello AI | Sì | Se disattivato restano regole e clang-tidy |
+| Backend AI | llama.cpp integrato | Oppure Ollama, llama.cpp server già avviato o un'[API esterna](GUIDA.md#api-esterna) |
 | Temperatura | 0,2 | Da 0 a 2. Valori bassi danno risposte più prevedibili |
 | Dimensione del contesto (token) | 8192 | Da 2048 a 262144. Valori alti richiedono più memoria |
 | Lunghezza massima risposta | 2048 | Da 128 a 32768 token, al massimo metà del contesto |
@@ -31,7 +31,19 @@ Con **Ollama** o **llama.cpp server già avviato**:
 | Modello per la ricerca semantica | Vuoto | Vuoto: indice lessicale interno, senza modello |
 | Tempo massimo (secondi) | 180 | Da 5 a 3600 |
 
-**Verifica e leggi modelli** prova il collegamento ed elenca i modelli disponibili.
+Con **API esterna**:
+
+| Opzione | Predefinito | Note |
+| --- | --- | --- |
+| Servizio | OpenAI | Riempie l'indirizzo. **Altro** per un servizio non in elenco |
+| Indirizzo dell'API | `https://api.openai.com/v1` | `https://` verso qualsiasi server, `http://` solo verso questo computer o la rete locale. Senza percorso viene usato `/v1` |
+| Chiave API | Vuota | Salvata cifrata, una per server. Facoltativa per i server locali. Se è già salvata il campo resta vuoto |
+| Modello leggero, medio, avanzato | Vuoti | Gli stessi compiti della tabella precedente. Ne basta uno |
+| Tempo massimo (secondi) | 180 | Da 5 a 3600 |
+
+Alla **Lunghezza massima risposta** si aggiungono 4096 token, che i modelli capaci di ragionare consumano prima di rispondere. Se un modello rifiuta un parametro, per esempio la temperatura, il programma riprova senza.
+
+**Verifica e leggi modelli** prova il collegamento ed elenca i modelli disponibili. Non invia codice.
 
 ## Analisi
 
@@ -74,7 +86,7 @@ I modelli si separano con `;`. `*` sostituisce qualunque testo dentro un nome, `
 | Apprendimento automatico | Sì | Registra decisioni e abitudini |
 | Usa le preferenze apprese nei suggerimenti | Sì | |
 | Progetti esclusi | Nessuno | Cartelle separate da `;` |
-| Consenti i collegamenti locali | Sì | No: nessun collegamento e nessun download. Il modello integrato funziona lo stesso |
+| Consenti i collegamenti di rete | Sì | No: nessun collegamento, API esterna compresa, e nessun download. Il modello integrato funziona lo stesso |
 | Accetta il collegamento degli editor | Sì | |
 | Mostra i suggerimenti nel codice, in trasparenza | Sì | |
 | Realtime code: proponi il completamento mentre scrivi | Sì | Vedi la [guida](GUIDA.md#realtime-code). C'è anche un pulsante nella dashboard |

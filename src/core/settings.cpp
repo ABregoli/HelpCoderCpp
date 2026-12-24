@@ -40,6 +40,12 @@ std::string_view toString(ModelTier t) noexcept {
 
 std::string ModelSettings::model(ModelTier t) const {
     if (inProcess()) return t == ModelTier::Embedding ? std::string{} : util::fromPath(util::toPath(llamaModel).stem());
+    if (external()) switch (t) {
+        case ModelTier::Fast: return externalFast;
+        case ModelTier::Medium: return externalMedium;
+        case ModelTier::Advanced: return externalAdvanced;
+        case ModelTier::Embedding: return {};
+    }
     switch (t) {
         case ModelTier::Fast: return fast;
         case ModelTier::Medium: return medium;
@@ -153,6 +159,10 @@ Settings SettingsStore::load() {
         get(t, "advanced", o.advanced); get(t, "embedding", o.embedding);
     }
     if (const auto l = m.value("llama", json::object()); l.is_object()) { get(l, "model", o.llamaModel); get(l, "device", o.llamaDevice); }
+    if (const auto e = m.value("external", json::object()); e.is_object()) {
+        get(e, "fast", o.externalFast); get(e, "medium", o.externalMedium); get(e, "advanced", o.externalAdvanced);
+        get(e, "approvedUrl", o.externalApproved);
+    }
     get(m, "temperature", o.temperature);
     get(m, "contextSize", o.contextSize);
     get(m, "maxOutputTokens", o.maxOutputTokens);
@@ -183,6 +193,7 @@ void SettingsStore::save(const Settings& s) const {
     const json k{{"backend", m.backend}, {"urls", m.urls},
                  {"models", {{"fast", m.fast}, {"medium", m.medium}, {"advanced", m.advanced}, {"embedding", m.embedding}}},
                  {"llama", {{"model", m.llamaModel}, {"device", m.llamaDevice}}},
+                 {"external", {{"fast", m.externalFast}, {"medium", m.externalMedium}, {"advanced", m.externalAdvanced}, {"approvedUrl", m.externalApproved}}},
                  {"temperature", m.temperature}, {"contextSize", m.contextSize},
                  {"maxOutputTokens", m.maxOutputTokens}, {"timeoutSeconds", m.timeoutSeconds}};
     util::writeFileAtomic(dir_ / "settings.json", j.dump(2) + "\n");

@@ -56,7 +56,7 @@ CMake le scarica a versioni fissate con l'identificativo del commit, in `cmake/D
 | SQLite | inclusa in `third_party/sqlite` | Database |
 | spdlog | 1.17.0 | Log |
 | nlohmann/json | 3.12.0 | JSON |
-| cpp-httplib | 0.72.0 | Client HTTP verso i server locali |
+| cpp-httplib | 0.72.0 | Client HTTP verso i server locali; fuori da Windows anche verso le API esterne, con OpenSSL |
 | GoogleTest | 1.18.0 | Test |
 
 Per Vulkan servono anche Shaderc, che llama.cpp scarica e compila da sé, e Python 3. Se Python manca, su Windows CMake ne scarica una copia dentro `build`, usata solo in compilazione. Il driver si cerca all'avvio del modello (`src/ai/vulkan/loader.cpp`): lo stesso eseguibile funziona anche dove Vulkan non c'è.
@@ -98,7 +98,9 @@ I test non richiedono un modello: usano server simulati e un GGUF minuscolo crea
 | --- | --- |
 | `HC_LIVE_GGUF` | File da caricare nel programma |
 | `HC_LIVE_OLLAMA` o `HC_LIVE_LLAMACPP` | Indirizzo del server |
+| `HC_LIVE_API` e `HC_LIVE_API_KEY` | Indirizzo e chiave di un'API esterna. Le richieste possono essere a pagamento |
 | `HC_LIVE_MODEL` | Nome del modello sul server |
+| `HC_LIVE_BAD_KEY` | Indirizzi separati da `;` che devono rifiutare una chiave inventata. Non serve un account |
 
 ```bat
 set HC_LIVE_GGUF=C:\modelli\qwen2.5-coder-7b-instruct-q4_k_m.gguf

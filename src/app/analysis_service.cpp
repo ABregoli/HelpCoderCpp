@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "ai/api_http.h"
 #include "analyzer/clang_tidy.h"
 #include "patch/patch_engine.h"
 #include "utils/file_util.h"
@@ -88,24 +89,39 @@ void AnalysisService::checkEngine() {
             s.backend = now.backend; s.model = now.model(ModelTier::Medium);
             s.engine = h.reachable && !h.models.empty() ? EngineState::Ready : EngineState::Offline;
             s.engineDevice = h.device.label;
-            s.engineDetail = !h.reachable ? h.error : h.models.empty() ? "Il server risponde ma non ha modelli installati" : now.inProcess() ? h.device.text : std::to_string(h.models.size()) + " modelli disponibili";
+            s.engineDetail = !h.reachable ? h.error : h.models.empty() ? "Il server risponde ma non ha modelli installati" : !h.device.text.empty() ? h.device.text : std::to_string(h.models.size()) + " modelli disponibili";
         });
         if (h.reachable && h.device.failed) core_.events.onNotice(Severity::Warning, h.device.text);
-        if (h.reachable || !now.inProcess()) return;
-        // Un server esterno può essere spento di proposito; qui invece il caricamento dipende da HelpCoderCpp.
+        if (h.reachable || !(now.inProcess() || now.external())) return;
+        // Ollama e llama-server possono essere spenti di proposito; negli altri casi c'è qualcosa da correggere.
         { std::lock_guard l(mutex_); engineError_ = h.error; }
         core_.events.onNotice(Severity::Warning, h.error);
     });
 }
-void AnalysisService::queryModels(const ModelSettings& m) {
+void AnalysisService::queryModels(const ModelSettings& m, const std::string& apiKey) {
     if (m.inProcess()) { core_.events.onModels({m.model(ModelTier::Medium)}, {}); return; }
     if (!core_.settings().networkEnabled) { core_.events.onModels({}, "Rete disattivata nelle impostazioni"); return; }
-    ai_.submit(Priority::Critical, "models", [this, m](std::stop_token st) {
-        ai::AiEngine probe(factory_);
-        probe.configure(m, true);
-        const auto h = probe.health(st);
-        if (!st.stop_requested()) core_.events.onModels(h.models, h.error);
+    ai_.submit(Priority::Critical, "models", [this, m, apiKey](std::stop_token st) {
+        std::vector<std::string> names;
+        std::string error;
+        // Direttamente dal backend: leggere l'elenco non invia codice e non richiede il consenso per un'API esterna.
+        try { names = factory_.create(m.backend, {.url = m.url(), .timeoutSeconds = std::min(m.timeoutSeconds, 30), .apiKey = apiKey})->listModels(st); }
+        catch (const std::exception& e) { error = e.what(); }
+        if (!st.stop_requested()) core_.events.onModels(names, error);
     });
+}
+ExternalApiInfo AnalysisService::externalApi(const std::string& url) const {
+    try {
+        const auto a = ai::parseApiUrl(url);
+        return {{}, a.host, a.local, a.lan, !ai::ApiKeys(factory_.keys()).get(a.origin()).empty()};
+    } catch (const ai::AiError& e) { return {e.what(), {}, false, false, false}; }
+}
+std::string AnalysisService::saveApiKey(const std::string& url, const std::string& key) {
+    if (!key.empty() && !ai::ApiKeys::valid(key)) return "La chiave API contiene spazi o caratteri non ammessi";
+    try { ai::ApiKeys(factory_.keys()).set(ai::parseApiUrl(url).origin(), key); }
+    catch (const std::exception& e) { return std::string("Chiave API non salvata: ") + e.what(); }
+    if (const auto m = engine_.models(); m.external() && m.url() == url) checkEngine();
+    return {};
 }
 
 void AnalysisService::queryGpus() {

@@ -35,6 +35,12 @@
 | Questa versione di Windows non comprende curl | Scarica il modello con il browser e selezionalo con **Sfoglia…** |
 | Server AI non raggiungibile | Riguarda Ollama e i server esterni: avvia il server e controlla l'indirizzo, poi **Verifica e leggi modelli** |
 | Modello non installato | Con Ollama: `ollama pull nome-del-modello` |
+| API esterna non attiva: conferma l'invio del codice | Apri **Impostazioni**, scheda **Modello AI**, e premi **Salva**: il programma chiede il consenso |
+| … non accetta la chiave API | La chiave è sbagliata, scaduta o di un altro servizio. Incollala di nuovo |
+| … ha rifiutato la richiesta: limite di utilizzo raggiunto o credito esaurito | Controlla credito e limiti nel sito del servizio. Spegnere **Realtime code** riduce molto le richieste |
+| Modello non disponibile su … | Scegli il nome dall'elenco di **Verifica e leggi modelli** |
+| API esterna non raggiungibile | Controlla Internet e l'indirizzo. Un certificato non valido viene sempre rifiutato |
+| … ha esaurito i token prima di rispondere | Aumenta la **Lunghezza massima risposta** o scegli un modello più leggero |
 | Le risposte sono lente | Controlla **Motore AI**: con `CPU` è normale. Usa il modello 1.5B o una [scheda grafica](GUIDA.md#scheda-grafica) |
 | Eseguito sul processore: nessuna scheda grafica utilizzabile | Aggiorna il driver dal sito di NVIDIA, AMD o Intel. La scheda deve supportare Vulkan 1.2 |
 | Eseguito sul processore: la memoria libera di … non basta | Chiudi giochi e programmi grafici, scegli un modello più piccolo o riduci la **Dimensione del contesto** |
@@ -64,7 +70,7 @@ Se il programma si chiude anche dopo aver aggiornato il driver, scegli **Solo pr
 | Realtime code non propone nulla | In alto **Motore AI** dev'essere pronto e il file dentro il progetto aperto. In mezzo a una riga già scritta non arrivano proposte |
 | Realtime code propone in ritardo | Scarica il modello 1.5B, più veloce, e controlla che **Motore AI** indichi `GPU` |
 | `aggiorna.bat` non installa l'estensione | Chiudi Visual Studio e apri `extensions\visualstudio\HelpCoder.vsix` con un doppio clic |
-| L'estensione non si collega | HelpCoderCpp dev'essere aperto, con **Consenti i collegamenti locali** e **Accetta il collegamento degli editor** attivi. In VS Code usa "HelpCoder: ricollega" |
+| L'estensione non si collega | HelpCoderCpp dev'essere aperto, con **Consenti i collegamenti di rete** e **Accetta il collegamento degli editor** attivi. In VS Code usa "HelpCoder: ricollega" |
 | Collegamento con gli editor non attivo | La porta può essere occupata: cambiala nelle impostazioni |
 | Il file non appartiene al progetto aperto | Apri in HelpCoderCpp la stessa cartella usata nell'editor |
 | Non si vedono i testi semitrasparenti | Attiva **Mostra i suggerimenti nel codice, in trasparenza** |

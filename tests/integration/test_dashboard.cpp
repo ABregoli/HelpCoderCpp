@@ -5,7 +5,11 @@
 #include <thread>
 
 #include <FL/Fl.H>
+#include <FL/Fl_Button.H>
+#include <FL/Fl_Choice.H>
 #include <FL/Fl_Double_Window.H>
+#include <FL/Fl_Input.H>
+#include <FL/Fl_Input_Choice.H>
 
 #include "test_support.h"
 #include "ui/dashboard.h"
@@ -30,7 +34,9 @@ struct RecordedActions final : IAppActions {
     void rollback(std::int64_t) override { log.push_back("rollback"); }
     Settings settings() const override { return current; }
     void updateSettings(const Settings& s) override { current = s; log.push_back("settings"); }
-    void queryModels(const ModelSettings&) override {}
+    void queryModels(const ModelSettings&, const std::string& key) override { log.push_back("models " + key); }
+    ExternalApiInfo externalApi(const std::string& url) const override { return {url.starts_with("https://") ? "" : "indirizzo non ammesso", "api.esempio", false, false, false}; }
+    std::string saveApiKey(const std::string&, const std::string& key) override { log.push_back("key " + key); return {}; }
     void refreshLearning() override {}
     void clearLearning() override {}
     void resetPreferences() override {}
@@ -179,4 +185,51 @@ TEST_F(DashboardTest, SecondaryWindowsOpen) {
     int n = 0;
     for (auto* w = Fl::first_window(); w; w = Fl::next_window(w)) ++n;
     EXPECT_GE(n, 3);
+}
+TEST_F(DashboardTest, ExternalApiAsksBeforeSendingCode) {
+    d->openSettings();
+    pump();
+    auto* window = dynamic_cast<Fl_Group*>(Fl::modal());
+    ASSERT_NE(window, nullptr);
+    std::function<Fl_Widget*(Fl_Group*, const std::string&)> field = [&](Fl_Group* g, const std::string& label) -> Fl_Widget* {
+        for (int i = 0; i < g->children(); ++i) {
+            auto* c = g->child(i);
+            if (c->visible_r() && c->label() && label == c->label()) return c;
+            if (auto* sub = c->as_group()) if (auto* r = field(sub, label)) return r;
+        }
+        return nullptr;
+    };
+    auto* backend = dynamic_cast<Fl_Choice*>(field(window, "Backend AI"));
+    ASSERT_NE(backend, nullptr);
+    backend->value(3);
+    backend->do_callback();
+    auto* key = dynamic_cast<Fl_Input*>(field(window, "Chiave API"));
+    auto* model = dynamic_cast<Fl_Input_Choice*>(field(window, "Modello leggero (analisi veloce)"));
+    ASSERT_NE(key, nullptr);
+    ASSERT_NE(model, nullptr);
+    key->value("sk-prova");
+    model->value("m");
+    findButton(window, "Verifica e leggi modelli")->do_callback();
+    // Le finestre di conferma fermano il test: un timer preme il pulsante indicato.
+    struct Answer { std::string button; bool pressed = false; } answer;
+    const auto press = [](void* p) {
+        auto& a = *static_cast<Answer*>(p);
+        auto* box = dynamic_cast<Fl_Group*>(Fl::modal());
+        for (int i = 0; box && i < box->children(); ++i)
+            if (auto* b = dynamic_cast<Fl_Button*>(box->child(i)); b && b->visible() && b->label() && a.button == b->label()) { a.pressed = true; b->do_callback(); return; }
+    };
+    answer.button = "Annulla";
+    Fl::add_timeout(0.3, press, &answer);
+    findButton(window, "Salva")->do_callback();
+    EXPECT_TRUE(answer.pressed);
+    EXPECT_TRUE(window->visible());
+    EXPECT_EQ(actions.log, (std::vector<std::string>{"models sk-prova"})) << "senza consenso non si salva nulla";
+    answer = {"Accetta e attiva"};
+    Fl::add_timeout(0.3, press, &answer);
+    findButton(window, "Salva")->do_callback();
+    EXPECT_TRUE(answer.pressed);
+    EXPECT_FALSE(window->visible());
+    EXPECT_EQ(actions.log, (std::vector<std::string>{"models sk-prova", "key sk-prova", "settings"}));
+    EXPECT_EQ(actions.current.models.externalApproved, actions.current.models.url());
+    EXPECT_EQ(actions.current.models.externalFast, "m");
 }
