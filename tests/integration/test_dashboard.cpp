@@ -35,7 +35,7 @@ struct RecordedActions final : IAppActions {
     Settings settings() const override { return current; }
     void updateSettings(const Settings& s) override { current = s; log.push_back("settings"); }
     void queryModels(const ModelSettings&, const std::string& key) override { log.push_back("models " + key); }
-    ExternalApiInfo externalApi(const std::string& url) const override { return {url.starts_with("https://") ? "" : "indirizzo non ammesso", "api.esempio", false, false}; }
+    ExternalApiInfo externalApi(const std::string& url) const override { return {url.starts_with("https://") ? "" : "indirizzo non ammesso", "api.esempio", false, false, false}; }
     std::string saveApiKey(const std::string&, const std::string& key) override { log.push_back("key " + key); return {}; }
     void refreshLearning() override {}
     void clearLearning() override {}
@@ -208,8 +208,10 @@ TEST_F(DashboardTest, ExternalApiAsksBeforeSendingCode) {
     ASSERT_NE(key, nullptr);
     ASSERT_NE(model, nullptr);
     key->value("sk-prova");
-    model->value("m");
     findButton(window, "Verifica e leggi modelli")->do_callback();
+    d->onModels({"m"}, "");
+    pump();
+    EXPECT_STREQ(model->value(), "m") << "un solo modello disponibile si sceglie da solo";
     // Le finestre di conferma fermano il test: un timer preme il pulsante indicato.
     struct Answer { std::string button; bool pressed = false; } answer;
     const auto press = [](void* p) {

@@ -84,6 +84,7 @@ struct ExternalApiInfo {
     std::string error;              ///< perché l'indirizzo non è ammesso; vuoto se va bene
     std::string host;
     bool local = false;             ///< server su questo computer: il codice non esce
+    bool lan = false;               ///< altro computer della rete locale
     bool hasKey = false;            ///< c'è una chiave salvata per questo server
 };
 

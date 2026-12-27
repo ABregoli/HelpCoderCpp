@@ -41,6 +41,7 @@ struct CompletionRequest {
     int maxTokens = 128;
     /// Riceve il testo prodotto finora; true ferma il modello. Ollama e llama-server si fermano solo a maxTokens.
     std::function<bool(std::string_view)> enough;
+    int contextSize = 8192;  ///< lo riempie AiEngine
 };
 /// Dove gira il modello caricato.
 struct DeviceInfo {

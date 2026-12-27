@@ -1,20 +1,37 @@
-name: Prova API esterna
-on: { push: { branches: ['prova/**'] } }
-permissions: { contents: read }
+name: Estensione Visual Studio
+
+on:
+  push:
+    branches: [main]
+    paths: ['extensions/visualstudio/**', '.github/workflows/visualstudio.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visualstudio-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  api:
+  extension:
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGGML_NATIVE=OFF -DHC_GPU=OFF
-      - run: cmake --build build --config Release --parallel --target test_ai test_ai_live test_utils test_core
-      - shell: cmd
+      - name: Il pacchetto corrisponde ai sorgenti
+        run: python extensions/visualstudio/pacchetto/impacchetta.py --verifica
+      - uses: microsoft/setup-msbuild@v2
+      - name: Compila con Visual Studio
+        run: msbuild HelpCoder.VisualStudio.csproj -restore -p:Configuration=Release -v:minimal
+        working-directory: extensions/visualstudio
+      - name: Installa
+        shell: pwsh
         run: |
-          cd build\tests\Release
-          test_ai.exe --gtest_repeat=3 & test_core.exe & test_utils.exe
-          set "HC_LIVE_BAD_KEY=https://api.openai.com/v1;https://api.anthropic.com/v1;https://generativelanguage.googleapis.com/v1beta/openai;https://api.mistral.ai/v1;https://openrouter.ai/api/v1"
-          test_ai_live.exe --gtest_filter=LiveApi.*
-          set "HC_LIVE_BAD_KEY=https://self-signed.badssl.com;https://expired.badssl.com;https://nonesiste.invalid"
-          test_ai_live.exe --gtest_filter=LiveApi.*
-          exit /b 0
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -version '[17.0,18.0)' -latest -property installationPath
+          $p = Start-Process "$vs\Common7\IDE\VSIXInstaller.exe" -ArgumentList '/quiet', '/logFile:helpcoder-vsix.log', "`"$PWD\extensions\visualstudio\HelpCoder.vsix`"" -Wait -PassThru
+          if ($p.ExitCode) { Get-Content "$env:TEMP\helpcoder-vsix.log" -Tail 60; throw "VSIXInstaller: $($p.ExitCode)" }
+          Get-ChildItem "$env:LOCALAPPDATA\Microsoft\VisualStudio\17.0_*\Extensions" -Recurse -Filter HelpCoder* | Select-Object -ExpandProperty FullName
+      - name: Prova dentro Visual Studio
+        shell: powershell
+        run: extensions\visualstudio\prova\prova.ps1

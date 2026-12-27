@@ -1,6 +1,6 @@
 # HelpCoderCpp
 
-Assistente C++ locale per Windows 11. Osserva il codice mentre lo scrivi, lo analizza con regole proprie, clang-tidy e un modello AI che gira sul tuo computer, propone correzioni da una dashboard separata dall'editor e completa il codice nel punto in cui stai scrivendo. Nessuna riga di codice esce dal computer.
+Assistente C++ locale per Windows 11. Osserva il codice mentre lo scrivi, lo analizza con regole proprie, clang-tidy e un modello AI che gira sul tuo computer, propone correzioni da una dashboard separata dall'editor e completa il codice nel punto in cui stai scrivendo. Il codice non esce dal computer, a meno che tu non scelga di usare un'[API esterna](docs/GUIDA.md#api-esterna).
 
 ![Dashboard](docs/immagini/dashboard.png)
 
@@ -26,7 +26,7 @@ Per aggiornare chiudi il programma e fai doppio clic su `aggiorna.bat`. Impostaz
 
 ## Primi passi
 
-1. In **Impostazioni**, scheda **Modello AI**, indica un file `.gguf` che hai già oppure scegli un modello e premi **Scarica…**. Per suggerimenti utili serve almeno la versione 7B, meglio con una [scheda grafica](docs/GUIDA.md#scheda-grafica) da almeno 6 GB. La scheda grafica viene usata da sola se c'è. Senza modello restano attive le regole statiche e clang-tidy.
+1. In **Impostazioni**, scheda **Modello AI**, indica un file `.gguf` che hai già oppure scegli un modello e premi **Scarica…**. Per suggerimenti utili serve almeno la versione 7B, meglio con una [scheda grafica](docs/GUIDA.md#scheda-grafica) da almeno 6 GB. La scheda grafica viene usata da sola se c'è. Senza modello restano attive le regole statiche e clang-tidy. In alternativa puoi collegare un'[API esterna](docs/GUIDA.md#api-esterna) con la tua chiave.
 2. Premi **Apri progetto…** e scegli la cartella.
 3. Scrivi nel tuo editor. L'analisi parte dopo una pausa, alla chiusura di una funzione o con `F5`.
 4. Apri un suggerimento per leggere problema, motivo e soluzione. **Applica modifica** mostra il confronto: il file cambia solo dopo la tua approvazione, e si può ripristinare.
@@ -48,4 +48,4 @@ L'[indice](docs/README.md) riporta anche che cosa non è ancora stato provato.
 
 ## Riservatezza
 
-Tutto gira sul tuo computer, senza telemetria. L'unico accesso a Internet è il download di un modello, solo se lo chiedi e lo confermi. Il codice generato non viene mai eseguito e nessun file cambia senza approvazione. I [dettagli](docs/GUIDA.md#riservatezza) sono nella guida.
+Tutto gira sul tuo computer, senza telemetria. Il programma usa Internet in due casi, sempre dopo la tua conferma: per scaricare un modello e per inviare il codice a un'API esterna, se decidi di attivarla. Il codice generato non viene mai eseguito e nessun file cambia senza approvazione. I [dettagli](docs/GUIDA.md#riservatezza) sono nella guida.

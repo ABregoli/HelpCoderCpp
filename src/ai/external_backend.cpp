@@ -18,18 +18,18 @@ using Kind = AiError::Kind;
 constexpr int kThinkingTokens = 4096;
 
 /// Parti della richiesta che non tutti i servizi, o non tutti i modelli dello stesso servizio, accettano.
-struct Dialect { bool newLimitName = true, temperature = true, schema = true, usage = true; };
+struct Dialect { bool newLimitName = true, temperature = true, schema = true, usage = true, lengths = true; };
 
 /// Toglie dalla richiesta la parte rifiutata dal server; false se il motivo è un altro.
 bool adapt(Dialect& d, const std::string& error) {
     const auto low = util::toLower(error);
     const auto names = [&](std::initializer_list<const char*> words) { return std::ranges::any_of(words, [&](const char* w) { return low.find(w) != std::string::npos; }); };
-    for (const auto& [flag, found] : {std::pair{&d.temperature, names({"temperature"})}, {&d.schema, names({"response_format", "json_schema", "schema", "structured output"})},
+    for (const auto& [flag, found] : {std::pair{&d.temperature, names({"temperature"})}, {&d.lengths, names({"maxlength", "maxitems", "schema"})}, {&d.schema, names({"response_format", "json_schema", "schema", "structured output"})},
                                       {&d.usage, names({"stream_options", "include_usage"})}, {&d.newLimitName, names({"max_completion_tokens"})}})
         if (found && *flag) { *flag = false; return true; }
     return false;
 }
-/// I limiti di lunghezza servono ai modelli piccoli; diversi servizi rifiutano gli schemi che li contengono.
+/// I limiti di lunghezza fermano i modelli piccoli che si ripetono; diversi servizi su Internet rifiutano gli schemi che li contengono.
 void removeLimits(ordered& schema) {
     if (schema.is_object()) { schema.erase("maxLength"); schema.erase("maxItems"); }
     if (schema.is_structured()) for (auto& child : schema) removeLimits(child);
@@ -53,6 +53,7 @@ public:
     DeviceInfo device() const override {
         const auto& a = http_.address();
         if (a.local) return {"API su questo computer", "API"};
+        if (a.lan) return {"Il codice da analizzare viene inviato a " + a.host + ", nella rete locale", "API in rete"};
         return {"Il codice da analizzare viene inviato a " + a.host, "API esterna"};
     }
     std::vector<std::string> listModels(std::stop_token st) override {
@@ -70,7 +71,8 @@ public:
     std::string complete(const CompletionRequest& r, std::stop_token st) override {
         ChatRequest q;
         q.model = r.model;
-        q.messages = protocol::completionPrompt(r);
+        q.contextSize = r.contextSize;
+        q.messages = protocol::completionPrompt(nearby() ? shortened(r) : r);
         q.temperature = 0;
         q.maxTokens = r.maxTokens;
         std::string soFar;
@@ -88,7 +90,7 @@ private:
     ApiHttp::Headers authorization() const {
         const auto k = key();
         if (k.empty()) {
-            if (http_.address().local) return {};
+            if (http_.address().local || http_.address().lan) return {};  // qui la chiave è facoltativa
             throw AiError(Kind::Blocked, "Manca la chiave API per " + http_.address().host + ": inseriscila nelle impostazioni");
         }
         if (!ApiKeys::valid(k)) throw AiError(Kind::Blocked, "La chiave API contiene spazi o caratteri non ammessi");
@@ -103,17 +105,44 @@ private:
         if (r.status == 403) throw AiError(Kind::Blocked, host + " nega l'accesso con questa chiave API: " + why);
         if (r.status == 404 && !model.empty() && util::toLower(r.body).find("model") != std::string::npos) throw AiError(Kind::ModelMissing, "Modello non disponibile su " + host + ": " + model);
         if (r.status == 429) throw AiError(Kind::Unreachable, host + " ha rifiutato la richiesta: limite di utilizzo raggiunto o credito esaurito");
+        if (const auto low = util::toLower(why); r.status >= 400 && low.find("context") != std::string::npos && (low.find("exceed") != std::string::npos || low.find("length") != std::string::npos || low.find("size") != std::string::npos))
+            throw AiError(Kind::BadResponse, "Il codice da analizzare supera il contesto di " + host + ": imposta la Dimensione del contesto uguale a quella del server, oppure aumentala nel server");
         if (r.status >= 300 && r.status < 400) throw AiError(Kind::Blocked, host + " rimanda a un altro indirizzo: controlla quello nelle impostazioni");
         throw AiError(Kind::BadResponse, host + " ha risposto " + std::to_string(r.status) + (why.empty() ? "" : ": " + why));
     }
+    /// Toglie prima il codice di contorno, poi le righe più lontane sopra il cursore, finché resta spazio per la risposta.
+    static CompletionRequest shortened(CompletionRequest r) {
+        constexpr int kInstructions = 250;
+        const auto room = static_cast<std::size_t>(std::max(256, r.contextSize - r.maxTokens - kInstructions));
+        const auto used = [&] { return util::estimateTokens(r.before) + util::estimateTokens(r.after) + util::estimateTokens(r.context); };
+        if (used() > room) r.context.clear();
+        if (used() > room && r.after.size() > room) r.after.resize(room);  // un terzo dello spazio
+        while (used() > room) {
+            const auto nl = r.before.find('\n');
+            if (nl == std::string::npos) break;
+            r.before.erase(0, nl + 1);
+        }
+        return r;
+    }
+    [[nodiscard]] bool nearby() const { return http_.address().local || http_.address().lan; }
+    /// Un server proprio esegue di solito modelli piccoli e conosce il nome storico del limite; per i servizi su Internet vale il contrario.
+    [[nodiscard]] Dialect firstTry() const { Dialect d; d.newLimitName = !nearby(); d.lengths = nearby(); return d; }
+    /// Token che la risposta può usare. In un server proprio domanda e risposta devono stare nel contesto configurato.
+    [[nodiscard]] int answerTokens(const ChatRequest& r) const {
+        const int wanted = r.maxTokens + kThinkingTokens;
+        if (!nearby()) return wanted;
+        std::size_t prompt = 0;
+        for (const auto& m : r.messages) prompt += util::estimateTokens(m.content);
+        return std::clamp(r.contextSize - static_cast<int>(prompt), std::min(r.maxTokens, r.contextSize / 2), wanted);
+    }
     ordered body(const ChatRequest& r, const Dialect& d) const {
         ordered b{{"model", r.model}, {"messages", messagesJson(r)}, {"stream", true}};
-        b[d.newLimitName ? "max_completion_tokens" : "max_tokens"] = r.maxTokens + kThinkingTokens;
+        b[d.newLimitName ? "max_completion_tokens" : "max_tokens"] = answerTokens(r);
         if (d.temperature) b["temperature"] = r.temperature;
         if (d.usage) b["stream_options"] = {{"include_usage", true}};
         if (r.jsonSchema.empty()) return b;
         auto schema = ordered::parse(r.jsonSchema);
-        removeLimits(schema);
+        if (!d.lengths) removeLimits(schema);
         if (d.schema) b["response_format"] = {{"type", "json_schema"}, {"json_schema", {{"name", "risposta"}, {"strict", true}, {"schema", schema}}}};
         else b["messages"].push_back({{"role", "user"}, {"content", "Answer only with a JSON object that follows this JSON Schema, without any other text:\n" + schema.dump()}});
         return b;
@@ -122,7 +151,7 @@ private:
         const auto headers = authorization();
         for (;;) {
             Dialect d;
-            { std::lock_guard l(mutex_); d = dialects_[r.model]; }
+            { std::lock_guard l(mutex_); d = dialects_.try_emplace(r.model, firstTry()).first->second; }
             OpenAiStream stream(onChunk);
             bool stopped = false;
             const auto reply = http_.send("/chat/completions", headers, body(r, d).dump(), [&](std::string_view data) {

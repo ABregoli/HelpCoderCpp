@@ -113,7 +113,7 @@ ApiHttp::Reply ApiHttp::send(const std::string& path, const Headers& headers, co
     const std::stop_callback onStop(st, [&] { SetEvent(stop.h); });
     // L'ordine conta: la richiesta si chiude prima del collegamento e della sessione.
     std::vector<char> buffer(16 * 1024);
-    const Handle session(WinHttpOpen(L"HelpCoderCpp", address_.local ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
+    const Handle session(WinHttpOpen(L"HelpCoderCpp", address_.local || address_.lan ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
     if (!session.h) fail(GetLastError());
     WinHttpSetTimeouts(session.h, 15'000, 15'000, 30'000, timeout_ * 1000);
     DWORD response = static_cast<DWORD>(timeout_) * 1000;

@@ -93,6 +93,35 @@ Il programma sceglie in base al lavoro: leggero per le verifiche rapide, medio p
 
 Con **llama.cpp server già avviato** il programma si collega a un `llama-server` in esecuzione sullo stesso computer.
 
+### API esterna
+
+Al posto del modello integrato puoi usare un altro motore raggiungibile via API: un server su questo computer o nella rete locale, oppure un servizio su Internet con la tua chiave. Vanno bene i servizi con un'API compatibile con OpenAI (`/chat/completions`): il menu propone clusterAI, OpenAI, Anthropic, Google Gemini, Mistral e OpenRouter, e **Altro** accetta qualsiasi indirizzo. Con `http://` sono ammessi solo questo computer e la rete locale, per esempio `http://192.168.1.20:8000/v1`.
+
+1. In **Impostazioni**, scheda **Modello AI**, scegli **API esterna** come backend.
+2. Scegli il **Servizio** e incolla la **Chiave API**, che si crea nel sito del servizio. Per un server locale è facoltativa.
+3. Premi **Verifica e leggi modelli** e scegli i modelli dagli elenchi. Ne basta uno: vale anche per i campi vuoti.
+4. Premi **Salva**. Il programma dice a quale server invierà il codice e chiede conferma. Se il server è su questo computer la conferma non serve.
+
+![API esterna](immagini/api-esterna.png)
+
+Da quel momento, mentre lavori, il programma invia da solo il codice che stai modificando, le parti del progetto collegate e, se attive, le abitudini apprese. In alto, **Motore AI** indica `API esterna`, `API in rete` oppure `API` per un server su questo computer. Tieni presente che:
+
+- il servizio può far pagare ogni richiesta. [Realtime code](#realtime-code) ne fa una a ogni pausa: usa un modello leggero ed economico, oppure spegnilo dal pulsante in alto;
+- il servizio conserva i dati secondo le proprie regole;
+- la conferma vale per quell'indirizzo. Se lo cambi viene chiesta di nuovo;
+- la chiave viene cifrata da Windows per il tuo account e inviata solo al server per cui l'hai inserita. **Elimina** la toglie dal computer;
+- la ricerca semantica nel progetto resta sempre sul tuo computer.
+
+Con **clusterAI** sullo stesso computer:
+
+1. Avvia clusterAI e carica un modello.
+2. Scegli il servizio **clusterAI (questo computer)**. Se hai cambiato la porta 8080 correggi l'indirizzo.
+3. Premi **Verifica e leggi modelli**: il modello caricato viene scritto da solo. La chiave serve soltanto se in clusterAI è attiva l'API aperta alla rete.
+
+HelpCoderCpp porta la **Dimensione del contesto** a 4096 token, il valore predefinito di clusterAI. Se possibile portala a 8192 in entrambi i programmi: il modello vede più codice del progetto.
+
+Per tornare al modello locale scegli di nuovo **llama.cpp integrato**.
+
 ## Primo progetto
 
 1. Premi **Apri progetto…** e scegli la cartella che contiene i sorgenti. Al prossimo avvio si riapre da solo. Si può anche passare la cartella come argomento: `HelpCoderCpp.exe C:\progetti\mio`.
@@ -227,11 +256,12 @@ Senza quel file clang-tidy può non trovare gli header; in quel caso restano vis
 
 ## Riservatezza
 
-- Il codice non lascia il computer. I server AI ammessi sono solo `127.x.x.x`, `localhost` e `::1`.
-- Nessuna telemetria. Il programma accede a Internet solo per scaricare un modello, dopo la tua conferma.
+- Con le impostazioni predefinite il codice non lascia il computer. Ollama e llama-server sono ammessi solo su `127.x.x.x`, `localhost` e `::1`.
+- Con un'[API esterna](#api-esterna) il codice viene inviato al servizio che hai scelto e confermato, a nessun altro.
+- Nessuna telemetria. Oltre all'API esterna, il programma accede a Internet solo per scaricare un modello, dopo la tua conferma.
 - Il codice generato non viene mai eseguito.
 - Vengono letti e modificati solo i file dentro la cartella del progetto.
-- **Consenti i collegamenti locali**, se disattivato, chiude ogni collegamento, compreso quello con gli editor. Il modello integrato continua a funzionare.
+- **Consenti i collegamenti di rete**, se disattivato, chiude ogni collegamento, compresi quelli con gli editor e con l'API esterna. Il modello integrato continua a funzionare.
 - Il database e le copie di sicurezza contengono parti del tuo codice. Vedi [dove si trovano](DATI.md#cartelle).
 
 ## Disinstallazione

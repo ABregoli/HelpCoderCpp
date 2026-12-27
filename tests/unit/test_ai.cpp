@@ -257,7 +257,12 @@ TEST(ExternalApi, AddressesAreEncryptedOrLocal) {
     EXPECT_EQ(parseApiUrl("https://esempio.it").basePath, "/v1");
     EXPECT_EQ(parseApiUrl("https://esempio.it:8443/api/v1/chat/completions").basePath, "/api/v1");
     EXPECT_TRUE(parseApiUrl("http://localhost:1234").local);
-    for (const char* bad : {"http://api.openai.com/v1", "http://192.168.1.2/v1", "ftp://a", "api.openai.com", "", "https://", "https://u:p@a.it", "https://a.it?x=1", "https://a.it:0", "https://a.it:70000", "https://a b.it", "https://a.it/v1\r\nX: y"})
+    for (const char* lan : {"http://192.168.1.20:8000/v1", "http://10.0.0.5", "http://172.16.3.4", "http://server-ai:8000", "http://nodo1.local", "https://192.168.1.20"}) {
+        EXPECT_TRUE(parseApiUrl(lan).lan) << lan;
+        EXPECT_FALSE(parseApiUrl(lan).local) << lan;
+    }
+    EXPECT_EQ(parseApiUrl("http://10.0.0.5").port, 80);
+    for (const char* bad : {"http://api.openai.com/v1", "http://172.32.0.1", "http://192.169.1.1", "http://10.0.0", "http://10.0.0.1.evil.com", "http://8.8.8.8", "http://2130706433", "http://0x7f.1", "ftp://a", "api.openai.com", "", "https://", "https://u:p@a.it", "https://a.it?x=1", "https://a.it:0", "https://a.it:70000", "https://a b.it", "https://a.it/v1\r\nX: y"})
         EXPECT_EQ(kindOf([&] { (void)parseApiUrl(bad); }), AiError::Kind::Blocked) << bad;
 }
 TEST(ExternalApi, KeysBelongToOneServer) {
@@ -300,8 +305,7 @@ TEST(ExternalApi, SendsTheKeyAndAdaptsToTheModel) {
         seen.push_back(j);
         const auto refuse = [&](const char* why) { r.status = 400; r.set_content(json{{"error", {{"message", why}}}}.dump(), "application/json"); };
         if (j.contains("temperature")) refuse("Unsupported value: 'temperature' does not support 0.5 with this model.");
-        else if (j.contains("response_format")) refuse("response_format is not available");
-        else if (j.contains("max_completion_tokens")) refuse("Unknown field: max_completion_tokens");
+        else if (j.contains("response_format")) refuse("this JSON schema is not available");
         else r.set_content(kEvents, "text/event-stream");
     });
     s.http.Get("/v1/models", [](const httplib::Request&, httplib::Response& r) { r.set_content(R"({"data":[{"id":"z"},{"id":"a"}]})", "application/json"); });
@@ -315,7 +319,8 @@ TEST(ExternalApi, SendsTheKeyAndAdaptsToTheModel) {
     EXPECT_EQ(r.promptTokens, 3);
     EXPECT_EQ(auth, "Bearer sk-prova");
     ASSERT_EQ(seen.size(), 4u);
-    EXPECT_EQ(seen[0]["response_format"]["json_schema"]["schema"]["properties"]["t"], json({{"type", "string"}}));
+    EXPECT_EQ(seen[0]["response_format"]["json_schema"]["schema"]["properties"]["t"]["maxLength"], 9);
+    EXPECT_EQ(seen[2]["response_format"]["json_schema"]["schema"]["properties"]["t"], json({{"type", "string"}}));
     EXPECT_TRUE(seen[3].contains("max_tokens"));
     EXPECT_NE(seen[3]["messages"].back()["content"].get<std::string>().find("JSON Schema"), std::string::npos) << "senza response_format lo schema va nel testo";
     b->chat(ask, {}, {});
@@ -412,7 +417,38 @@ TEST(ExternalApi, NeedsConsentForThatAddress) {
     e.configure(m, true);
     EXPECT_NE(e.health().error.find("Manca la chiave"), std::string::npos);
     EXPECT_EQ(e.device().label, "API esterna");
+    m.urls[std::string(kExternalApi)] = "http://192.168.1.20:8000/v1";
+    e.configure(m, true);
+    EXPECT_NE(e.health().error.find("conferma"), std::string::npos) << "anche nella rete locale il codice esce da questo computer";
     m.embedding = "vettori";
     e.configure(m, true);
     EXPECT_EQ(e.embeddingModel(), "") << "l'indice del progetto non esce dal computer";
+}
+TEST(ExternalApi, OwnServerWithASmallContext) {
+    Server s;
+    json seen;
+    bool full = false;
+    s.http.Post("/v1/chat/completions", [&](const httplib::Request& q, httplib::Response& r) {
+        seen = json::parse(q.body);
+        if (full) { r.status = 400; r.set_content(R"({"error":{"message":"the request exceeds the available context size"}})", "application/json"); }
+        else r.set_content(kEvents, "text/event-stream");
+    });
+    s.start();
+    const auto b = external(s, "");
+    const std::string text(3000, 'x');
+    b->chat({"m", {{"user", text}}, 0, 4096, 1024, ""}, {}, {});
+    EXPECT_LE(seen["max_tokens"].get<int>(), 4096 - 1000) << "domanda e risposta stanno nel contesto";
+    EXPECT_GE(seen["max_tokens"].get<int>(), 1024);
+    std::string before;
+    for (int i = 0; i < 2000; ++i) before += "int riga" + std::to_string(i) + ";\n";
+    CompletionRequest c{"m", before + "int fine = ", ";\n", "a.cpp", "struct Contorno;", 128, {}};
+    c.contextSize = 4096;
+    b->complete(c, {});
+    const auto prompt = seen["messages"][1]["content"].get<std::string>();
+    EXPECT_LT(prompt.size() / 3, 4096u - 128u);
+    EXPECT_NE(prompt.find("int fine = <CURSOR>;"), std::string::npos);
+    EXPECT_EQ(prompt.find("int riga0;"), std::string::npos);
+    full = true;
+    try { b->chat({"m", {{"user", "x"}}, 0, 4096, 1024, ""}, {}, {}); FAIL(); }
+    catch (const AiError& e) { EXPECT_NE(std::string(e.what()).find("Dimensione del contesto"), std::string::npos); }
 }

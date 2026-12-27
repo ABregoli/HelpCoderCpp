@@ -88,9 +88,8 @@ TEST(LiveApi, RefusesAnInventedKey) {
         BackendFactory::Endpoint e;
         e.url = url; e.timeoutSeconds = 20; e.apiKey = "chiave-inventata";
         const auto b = BackendFactory().create(std::string(kExternalApi), e);
-        for (const auto& call : {std::function<void()>([&] { (void)b->listModels({}); }), std::function<void()>([&] { b->chat({"m", {{"user", "x"}}, 0, 2048, 10, ""}, {}, {}); })}) {
-            try { call(); ADD_FAILURE() << url << ": chiave accettata"; }
-            catch (const AiError& x) { std::cout << url << ": " << x.what() << "\n"; EXPECT_NE(x.kind, AiError::Kind::Unreachable); EXPECT_NE(x.kind, AiError::Kind::Timeout); }
-        }
+        // L'elenco dei modelli non basta: alcuni servizi lo danno a chiunque.
+        try { b->chat({"m", {{"user", "x"}}, 0, 2048, 10, ""}, {}, {}); ADD_FAILURE() << url << ": chiave accettata"; }
+        catch (const AiError& x) { std::cout << url << ": " << x.what() << "\n"; EXPECT_NE(x.kind, AiError::Kind::Unreachable); EXPECT_NE(x.kind, AiError::Kind::Timeout); }
     }
 }

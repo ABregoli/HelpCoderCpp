@@ -57,10 +57,12 @@ void options(Fl_Choice* c, std::initializer_list<const char*> items) { for (cons
 constexpr std::array<const char*, 4> kBackends{"ollama", "llamacpp-local", "llamacpp", "external"};
 constexpr std::size_t kLocalLlama = 1, kExternal = 3;
 /// Servizi con un'API compatibile con OpenAI. L'ultima voce del menu lascia scrivere l'indirizzo.
-struct Service { const char *name, *url; };
-constexpr std::array<Service, 5> kServices{{{"OpenAI", "https://api.openai.com/v1"}, {"Anthropic (Claude)", "https://api.anthropic.com/v1"},
-                                            {"Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"}, {"Mistral", "https://api.mistral.ai/v1"},
-                                            {"OpenRouter", "https://openrouter.ai/api/v1"}}};
+/// context: contesto predefinito del server, 0 se è più grande di quanto serve.
+struct Service { const char *name, *url; int context; };
+constexpr std::array<Service, 6> kServices{{{"clusterAI (questo computer)", "http://127.0.0.1:8080/v1", 4096},
+                                            {"OpenAI", "https://api.openai.com/v1", 0}, {"Anthropic (Claude)", "https://api.anthropic.com/v1", 0},
+                                            {"Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", 0}, {"Mistral", "https://api.mistral.ai/v1", 0},
+                                            {"OpenRouter", "https://openrouter.ai/api/v1", 0}}};
 Fl_Box* note(int x, int y, int w, int h = 28) {
     auto* b = new Fl_Box(x, y, w, h);
     b->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
@@ -112,6 +114,7 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
     : Fl_Double_Window(720, 640, "Impostazioni"), actions_(a), onSaved_(std::move(onSaved)), f_(std::make_unique<Fields>()) {
     auto& f = *f_;
     color(theme().background);
+    fl_close = "Chiudi";  // pulsante degli avvisi
     auto* tabs = new Fl_Tabs(10, 10, w() - 20, h() - 66);
     const auto page = [&](const char* title) {
         auto* g = new Fl_Group(10, 40, w() - 20, h() - 96, title);
@@ -122,7 +125,7 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
         auto p = page("Modello AI");
         f.ai = p.check("Usa il modello AI");
         f.backend = p.add<Fl_Choice>("Backend AI");
-        options(f.backend, {"Ollama", "llama.cpp integrato", "llama.cpp server già avviato", "API esterna (Internet)"});
+        options(f.backend, {"Ollama", "llama.cpp integrato", "llama.cpp server già avviato", "API esterna"});
         const int top = p.y();
         f.url = p.add<Fl_Input>("URL del server locale", "Sono accettati solo indirizzi di questo computer (localhost, 127.x.x.x, ::1)");
         f.models[0] = p.add<Fl_Input_Choice>("Modello leggero (analisi veloce)");
@@ -136,12 +139,12 @@ SettingsWindow::SettingsWindow(IAppActions& a, std::function<void(const Settings
         p.back(top);
         f.service = p.add<Fl_Choice>("Servizio", "Oppure un altro servizio con un'API compatibile con OpenAI: scrivi il suo indirizzo");
         for (const auto& s : kServices) f.service->add(s.name);
-        f.service->add("Altro");
+        f.service->add("Altro, anche in rete locale");
         f.service->callback([](Fl_Widget*, void* v) { static_cast<SettingsWindow*>(v)->serviceChosen(); }, this);
-        f.externalUrl = p.add<Fl_Input>("Indirizzo dell'API", "Deve iniziare con https://");
+        f.externalUrl = p.add<Fl_Input>("Indirizzo dell'API", "https:// per un servizio su Internet. Per un server su questo computer o in rete locale va bene anche http://, per esempio http://192.168.1.20:8000/v1");
         f.externalUrl->when(FL_WHEN_CHANGED);
         f.externalUrl->callback([](Fl_Widget*, void* v) { static_cast<SettingsWindow*>(v)->showService(); }, this);
-        f.apiKey = p.add<Fl_Secret_Input>("Chiave API", "Si crea nel sito del servizio. Viene cifrata e resta su questo computer", w() - 70 - kLabel - 110);
+        f.apiKey = p.add<Fl_Secret_Input>("Chiave API", "Si crea nel sito del servizio. Viene cifrata e resta su questo computer. Facoltativa per un server in rete locale", w() - 70 - kLabel - 110);
         auto* forget = new FlatButton(w() - 140, p.y() - kRow, 100, 26, "Elimina", [this] { forgetKey(); });
         forget->tooltip("Elimina da questo computer la chiave salvata per questo servizio");
         f.externalModels[0] = p.add<Fl_Input_Choice>("Modello leggero (analisi veloce)", "Usato anche da Realtime code: scegline uno veloce ed economico");
@@ -398,6 +401,10 @@ void SettingsWindow::serviceChosen() {
     // I nomi dei modelli di un servizio non valgono per un altro.
     for (auto* c : f.externalModels) { c->clear(); c->value(""); }
     showService();
+    if (i < kServices.size() && kServices[i].context > 0) {
+        f.context->value(kServices[i].context);
+        setNote(f.externalStatus, "Contesto: " + std::to_string(kServices[i].context) + ", come nel server. Se lo cambi lì, cambialo qui.");
+    }
 }
 void SettingsWindow::showService() {
     auto& f = *f_;
@@ -425,12 +432,12 @@ bool SettingsWindow::confirmExternal(Settings& s) {
     const auto refuse = [](const std::string& why) { fl_alert("%s", why.c_str()); return false; };
     if (!info.error.empty()) return refuse(info.error);
     if (s.aiEnabled) {
-        if (key.empty() && !info.hasKey && !info.local) return refuse("Inserisci la chiave API di " + info.host + ".");
+        if (key.empty() && !info.hasKey && !info.local && !info.lan) return refuse("Inserisci la chiave API di " + info.host + ".");
         if (m.externalFast.empty() && m.externalMedium.empty() && m.externalAdvanced.empty()) return refuse("Indica almeno un modello. \"Verifica e leggi modelli\" mostra quelli disponibili.");
         if (!info.local && m.externalApproved != url) {
-            if (fl_choice("Inviare il codice a %s?\n\nCon l'API esterna il programma invia da solo, mentre lavori:\n- il codice del file che stai modificando;\n- le parti del progetto collegate;\n"
-                          "- le abitudini di scrittura apprese, se attive.\n\nIl servizio può far pagare ogni richiesta e conservare i dati secondo le proprie regole.\nCon Realtime code le richieste sono molte: una a ogni pausa.",
-                          "Annulla", "Accetta e attiva", nullptr, info.host.c_str()) != 1) return false;
+            if (fl_choice("Inviare il codice a %s%s?\n\nCon l'API esterna il programma invia da solo, mentre lavori:\n- il codice del file che stai modificando;\n- le parti del progetto collegate;\n"
+                          "- le abitudini di scrittura apprese, se attive.\n\nIl servizio può far pagare ogni richiesta e conservare i dati secondo le proprie regole.%s\nCon Realtime code le richieste sono molte: una a ogni pausa.",
+                          "Annulla", "Accetta e attiva", nullptr, info.host.c_str(), info.lan ? ", nella rete locale" : "", url.starts_with("http://") ? "\nCon http:// il codice passa in chiaro nella rete." : "") != 1) return false;
             m.externalApproved = url;
         }
     }
@@ -533,8 +540,12 @@ void SettingsWindow::setDownload(const DownloadStatus& d) {
 void SettingsWindow::setModels(const std::vector<std::string>& models, const std::string& error) {
     auto& f = *f_;
     if (static_cast<std::size_t>(f.backend->value()) == kExternal) {
-        setNote(f.externalStatus, error.empty() ? std::to_string(models.size()) + " modelli disponibili" : error);
-        if (error.empty()) for (auto* c : f.externalModels) fill(c, models);
+        setNote(f.externalStatus, error.empty() ? (models.size() == 1 ? "1 modello disponibile" : std::to_string(models.size()) + " modelli disponibili") : error);
+        if (error.empty()) {
+            for (auto* c : f.externalModels) fill(c, models);
+            const bool none = std::all_of(f.externalModels.begin(), f.externalModels.end(), [](auto* c) { return !c->value() || !*c->value(); });
+            if (none && models.size() == 1) f.externalModels[0]->value(models[0].c_str());
+        }
         f.externalStatus->parent()->redraw();
         return;
     }

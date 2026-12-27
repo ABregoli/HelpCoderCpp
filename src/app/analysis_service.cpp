@@ -113,8 +113,8 @@ void AnalysisService::queryModels(const ModelSettings& m, const std::string& api
 ExternalApiInfo AnalysisService::externalApi(const std::string& url) const {
     try {
         const auto a = ai::parseApiUrl(url);
-        return {{}, a.host, a.local, !ai::ApiKeys(factory_.keys()).get(a.origin()).empty()};
-    } catch (const ai::AiError& e) { return {e.what(), {}, false, false}; }
+        return {{}, a.host, a.local, a.lan, !ai::ApiKeys(factory_.keys()).get(a.origin()).empty()};
+    } catch (const ai::AiError& e) { return {e.what(), {}, false, false, false}; }
 }
 std::string AnalysisService::saveApiKey(const std::string& url, const std::string& key) {
     if (!key.empty() && !ai::ApiKeys::valid(key)) return "La chiave API contiene spazi o caratteri non ammessi";

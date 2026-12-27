@@ -1,6 +1,6 @@
 #pragma once
 /// @file model_download.h
-/// Scaricamento di un modello, solo su richiesta esplicita dell'utente. È l'unico accesso a Internet del programma.
+/// Scaricamento di un modello, solo su richiesta esplicita dell'utente.
 #include <cstdint>
 #include <filesystem>
 #include <functional>

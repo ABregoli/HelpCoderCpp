@@ -16,13 +16,14 @@ namespace hc::ai {
 struct ApiAddress {
     bool secure = true;     ///< https
     bool local = false;     ///< questo computer: il codice non esce
+    bool lan = false;       ///< altro computer della rete locale, per esempio un server AI in casa o in ufficio
     std::string host;
     int port = 443;
     std::string basePath;   ///< senza '/' finale
     /// Schema, nome e porta: la chiave API vale solo per questa origine.
     [[nodiscard]] std::string origin() const;
 };
-/// Accetta https:// verso qualsiasi server e http:// solo verso questo computer. Senza percorso usa /v1.
+/// Accetta https:// verso qualsiasi server e http:// solo verso questo computer o la rete locale. Senza percorso usa /v1.
 /// Lancia AiError::Blocked negli altri casi.
 ApiAddress parseApiUrl(const std::string& url);
 

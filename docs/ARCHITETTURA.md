@@ -10,7 +10,7 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 | `monitoring` | File modificati, buffer degli editor, scelta del momento dell'analisi |
 | `analyzer` | Tree-sitter, regole statiche e predittive, clang-tidy |
 | `context` | Indice del progetto, ricerca semantica, contesto per il modello |
-| `ai` | Interfaccia dei backend, llama.cpp come libreria, Ollama e llama-server, download dei modelli, scelta del modello, richieste e risposte |
+| `ai` | Interfaccia dei backend, llama.cpp come libreria, Ollama e llama-server, API esterne, download dei modelli, scelta del modello, richieste e risposte |
 | `learning` | Riscontri, preferenze, abitudini, dataset |
 | `patch` | Differenze, verifica, copia di sicurezza, applicazione, ripristino |
 | `integration` | Server locale per gli editor |
@@ -49,6 +49,8 @@ Ogni modulo è una libreria statica con dipendenze dichiarate in `cmake/Modules.
 - **Il contenuto dei file è trattato come dato** nelle richieste al modello, non come istruzioni.
 - **llama.cpp è dentro il processo** (`LlamaModel`). Niente porte né programmi da installare, e funziona a rete disattivata. In cambio un errore fatale della libreria o del driver grafico chiude anche HelpCoderCpp: per questo la scheda grafica si prova sotto `GpuTrial`, che lascia un segno sul disco, e dopo una chiusura si riparte dal processore.
 - **I completamenti non aspettano l'analisi.** `LlamaModel` tiene due conversazioni nello stesso contesto: `complete()` si inserisce fra un token e l'altro di `chat()`, e nessuna delle due deve rileggere il proprio testo. `CompletionPoint` decide dove fermarsi e toglie ciò che è già scritto dopo il cursore.
+- **Le API esterne sono un consenso, non solo un'opzione.** `AiEngine` rifiuta il backend finché `externalApproved` non coincide con l'indirizzo configurato. `ApiHttp` verifica il certificato e non segue i reindirizzamenti; su Windows usa WinHTTP, quindi certificati e proxy di sistema, senza altre librerie. Le chiavi stanno in `ApiKeys`, fuori dalle impostazioni e dal database, legate a un solo server.
+- **Un solo protocollo per tutti i servizi.** `ExternalBackend` parla `/chat/completions` e ricorda per ogni modello i parametri rifiutati, invece di tenere un elenco dei modelli che invecchierebbe.
 - **La ripartizione fra schede e processore è una funzione pura** (`planGpu`), verificata senza una scheda.
 - **Il formato della risposta è imposto da una grammatica** ricavata dallo schema JSON (`grammarFromSchema`): anche un modello piccolo risponde con dati leggibili.
 - **Vettori lessicali per impostazione predefinita.** La ricerca semantica funziona senza un modello apposito; se ne può indicare uno.
