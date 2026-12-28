@@ -12,3 +12,21 @@ extensions/visualstudio/bin/
 extensions/visualstudio/obj/
 extensions/visualstudio/pacchetto/bin/
 extensions/visualstudio/pacchetto/obj/
+
+# Visual Studio e compilati
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.user
+*.dir/
+Debug/
+Release/
+x64/
+
+# Temporanei
+*.log
+*.bak
+
+#da verificare
+*.rule
+*.bin

@@ -56,6 +56,9 @@ struct PatchOutcome {
     int approvedCount = 0;
 };
 
+/// Domanda libera sul codice con la risposta ricevuta.
+struct ChatTurn { std::string question, answer; };
+
 struct LearningRow { std::string group, name, value; double weight = 0; };
 struct FeedbackRow { std::int64_t when = 0; std::string kind, rule, file, function; };
 struct LearningView {
@@ -100,6 +103,8 @@ public:
     virtual void onPatchOutcome(const PatchOutcome&) = 0;
     /// Testo di approfondimento in arrivo a blocchi; done indica la fine.
     virtual void onExplanation(std::int64_t suggestionId, const std::string& chunk, bool done) = 0;
+    /// Risposta a IAppActions::ask, a blocchi. Con failed il blocco spiega perché non è arrivata.
+    virtual void onAnswer(std::int64_t request, const std::string& chunk, bool done, bool failed) = 0;
     virtual void onLearning(const LearningView&) = 0;
     virtual void onModels(const std::vector<std::string>& models, const std::string& error) = 0;
     /// Schede grafiche che il modello integrato può usare.
@@ -121,6 +126,9 @@ public:
     virtual void reject(std::int64_t suggestion) = 0;
     virtual void snooze(std::int64_t suggestion) = 0;
     virtual void explain(std::int64_t suggestion, const std::string& question) = 0;
+    /// Domanda libera sul file corrente e sul progetto. request distingue le risposte, history è la conversazione precedente.
+    virtual void ask(std::int64_t request, const std::string& question, const std::vector<ChatTurn>& history) = 0;
+    virtual void stopAnswer() = 0;
     virtual void requestPatch(std::int64_t suggestion) = 0;
     /// Approva i blocchi indicati (indici della diff mostrata). Non scrive nulla.
     virtual void approvePatch(std::int64_t suggestion, const std::vector<std::size_t>& hunks) = 0;

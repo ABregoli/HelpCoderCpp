@@ -1,0 +1,12 @@
+# This is a generated file and its contents are an internal implementation detail.
+# The download step will be re-executed if anything in this file changes.
+# No other meaning or use of this file is supported.
+
+method=url
+command=C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/glslang-subbuild/glslang-populate-prefix/src/glslang-populate-stamp/download-glslang-populate.cmake;COMMAND;C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/glslang-subbuild/glslang-populate-prefix/src/glslang-populate-stamp/verify-glslang-populate.cmake;COMMAND;C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/glslang-subbuild/glslang-populate-prefix/src/glslang-populate-stamp/extract-glslang-populate.cmake
+source_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/glslang-src
+work_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps
+url(s)=https://codeload.github.com/KhronosGroup/glslang/tar.gz/e1b562a8bed273a02f30b59b66a5d499793cede5
+hash=SHA256=907174a24713c6202c146f164bf81783f1fbc79c8cb821a30f18f159eb980312
+no_extract=
+

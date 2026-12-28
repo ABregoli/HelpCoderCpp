@@ -1,0 +1,9 @@
+# This is a generated file and its contents are an internal implementation detail.
+# The download step will be re-executed if anything in this file changes.
+# No other meaning or use of this file is supported.
+
+method=custom
+command=C:/Program Files/CMake/bin/cmake.exe;-DREPO=https://github.com/KhronosGroup/Vulkan-Headers.git;-DTAG=vulkan-sdk-1.4.363.0;-DCOMMIT=6802bb4733b63ed5efd3adb308a6c885ef180ea1;-DDIR=<SOURCE_DIR>;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/cmake/CloneAtTag.cmake
+source_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/vulkanheaders-src
+work_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/vulkanheaders-subbuild/vulkanheaders-populate-prefix/src
+

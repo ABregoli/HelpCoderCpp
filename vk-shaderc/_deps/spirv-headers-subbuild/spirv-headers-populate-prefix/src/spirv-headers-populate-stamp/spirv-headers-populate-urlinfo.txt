@@ -1,0 +1,12 @@
+# This is a generated file and its contents are an internal implementation detail.
+# The download step will be re-executed if anything in this file changes.
+# No other meaning or use of this file is supported.
+
+method=url
+command=C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/spirv-headers-subbuild/spirv-headers-populate-prefix/src/spirv-headers-populate-stamp/download-spirv-headers-populate.cmake;COMMAND;C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/spirv-headers-subbuild/spirv-headers-populate-prefix/src/spirv-headers-populate-stamp/verify-spirv-headers-populate.cmake;COMMAND;C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/spirv-headers-subbuild/spirv-headers-populate-prefix/src/spirv-headers-populate-stamp/extract-spirv-headers-populate.cmake
+source_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/spirv-headers-src
+work_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps
+url(s)=https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/04fd3caa1e8267e4d95c806cad901181728e1006
+hash=SHA256=392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0
+no_extract=
+

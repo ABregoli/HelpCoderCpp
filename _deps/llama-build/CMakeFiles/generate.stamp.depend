@@ -1,0 +1,18 @@
+# CMake generation dependency list for this directory.
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/CMakeFiles/cmake.verify_globs
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/CMakeLists.txt
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/cmake/build-info.cmake
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/cmake/common.cmake
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/cmake/license.cmake
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/cmake/llama-config.cmake.in
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/cmake/llama.pc.in
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/cmake/win-app.cmake
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/llama-src/ggml/cmake/common.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/BasicConfigVersion-SameMajorVersion.cmake.in
+C:/Program Files/CMake/share/cmake-3.27/Modules/CMakePackageConfigHelpers.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/CheckIncludeFileCXX.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/FindGit.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/FindPackageHandleStandardArgs.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/FindPackageMessage.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/GNUInstallDirs.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/WriteBasicConfigVersionFile.cmake

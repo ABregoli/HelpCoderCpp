@@ -1,0 +1,12 @@
+# This is a generated file and its contents are an internal implementation detail.
+# The download step will be re-executed if anything in this file changes.
+# No other meaning or use of this file is supported.
+
+method=url
+command=C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-subbuild/shaderc-populate-prefix/src/shaderc-populate-stamp/download-shaderc-populate.cmake;COMMAND;C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-subbuild/shaderc-populate-prefix/src/shaderc-populate-stamp/verify-shaderc-populate.cmake;COMMAND;C:/Program Files/CMake/bin/cmake.exe;-P;C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-subbuild/shaderc-populate-prefix/src/shaderc-populate-stamp/extract-shaderc-populate.cmake
+source_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src
+work_dir=C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps
+url(s)=https://codeload.github.com/google/shaderc/tar.gz/b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc
+hash=SHA256=b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f
+no_extract=
+

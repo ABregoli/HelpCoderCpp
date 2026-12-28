@@ -40,6 +40,7 @@ void AnalysisService::drain() { for (int i = 0; i < 3; ++i) { parsing_.drain(); 
 void AnalysisService::open(const ProjectPtr& p) {
     // Restano in coda le richieste che non riguardano il progetto, come lo stato del server.
     ai_.cancel("review:");
+    ai_.cancel("ask");
     contextQueue_.cancel("index");
     clangQueue_.cancel("");
     parsing_.cancel("");
@@ -477,8 +478,85 @@ void AnalysisService::explain(const Suggestion& s, const std::string& question) 
             if (e.kind != ai::AiError::Kind::Cancelled) engineFailed(e);
         }
     });
+    resumeReviews();
+}
+void AnalysisService::resumeReviews() {
     std::vector<ReviewJob> waiting;
     { std::lock_guard l(mutex_); for (const auto& [p, j] : reviews_) waiting.push_back(j); }
     for (const auto& j : waiting) submitReview(j);
+}
+void AnalysisService::ask(std::int64_t request, const std::string& question, std::vector<ChatTurn> history, const SnapshotPtr& file, int cursorLine) {
+    if (!engine_.enabled()) { core_.events.onAnswer(request, "Per fare domande serve il motore AI, che è disattivato nelle impostazioni.", true, true); return; }
+    ai_.cancel("review:");
+    ai_.submit(Priority::ImmediateSyntax, "ask", [this, request, question, history = std::move(history), file, cursorLine](std::stop_token st) mutable {
+        const auto idle = [this] { core_.status([](AppStatus& a) { a.analyzing = false; a.analysis.clear(); if (a.engine == EngineState::Busy) a.engine = EngineState::Ready; }); };
+        try {
+            const auto settings = core_.settings();
+            // Token disponibili per la richiesta, tolti la risposta e le istruzioni.
+            const auto room = static_cast<std::size_t>(std::max(900, settings.models.contextSize - settings.models.maxOutputTokens - 500));
+            ai::QuestionRequest r;
+            r.question = question; r.language = settings.language;
+            // Della conversazione restano gli scambi più recenti, fino a un quarto dello spazio.
+            std::size_t past = 0, first = history.size();
+            for (; first > 0; --first) {
+                past += util::estimateTokens(history[first - 1].question) + util::estimateTokens(history[first - 1].answer);
+                if (past > room / 4) break;
+            }
+            r.history.assign(history.begin() + static_cast<std::ptrdiff_t>(first), history.end());
+            if (file) {
+                // Il file intero se ci sta, altrimenti le righe attorno al cursore.
+                const auto lines = util::splitLines(file->text);
+                const int total = static_cast<int>(lines.size());
+                const auto cost = [&](int n) { return util::estimateTokens(lines[static_cast<std::size_t>(n - 1)]) + 2; };
+                if (total > 0) {
+                    int a = std::clamp(cursorLine, 1, total), b = a;
+                    std::size_t used = cost(a);
+                    for (bool grown = true; grown;) {
+                        grown = false;
+                        if (a > 1 && used + cost(a - 1) <= room / 2) { used += cost(--a); grown = true; }
+                        if (b < total && used + cost(b + 1) <= room / 2) { used += cost(++b); grown = true; }
+                    }
+                    r.file = fileName(file->path); r.code = file->text; r.firstLine = a; r.lastLine = b;
+                }
+            }
+            core_.status([](AppStatus& a) { a.engine = EngineState::Busy; a.analyzing = true; a.analysis = "Risposta in corso"; });
+            {
+                // Il progetto si consulta sul Context Thread.
+                auto promise = std::make_shared<std::promise<std::string>>();
+                auto future = promise->get_future();
+                const int a = r.firstLine, b = r.lastLine;
+                onContext("ask", [this, file, question, a, b, budget = room / 4, promise, st](std::stop_token) {
+                    try {
+                        std::string out;
+                        if (context_ && !st.stop_requested()) {
+                            std::size_t left = budget;
+                            // Prima ciò che riguarda la domanda, poi ciò che serve a capire il file.
+                            for (const auto& h : context_->search(question, 4, file ? file->path : std::string{}, st)) {
+                                const auto text = "// " + fileName(h.file) + ": " + h.title + "\n" + h.text + "\n";
+                                if (util::estimateTokens(text) > left) continue;
+                                left -= util::estimateTokens(text);
+                                out += text;
+                            }
+                            if (file && b >= a) out += buildContext(analyzer::CppParser().parse(file), {a, b}, left, st);
+                        }
+                        promise->set_value(std::move(out));
+                    } catch (...) { promise->set_exception(std::current_exception()); }
+                });
+                promise.reset();
+                try { r.context = future.get(); }
+                catch (const std::exception& e) { log::get()->warn("contesto non disponibile: {}", e.what()); }
+            }
+            if (st.stop_requested()) { idle(); return; }
+            const auto res = engine_.answer(r, [&](const std::string& c) { core_.events.onAnswer(request, c, false, false); }, st);
+            core_.events.onAnswer(request, res.truncated ? "\n[Risposta interrotta: raggiunto il limite di token impostato]" : "", true, false);
+        } catch (const ai::AiError& e) {
+            if (e.kind != ai::AiError::Kind::Cancelled) {
+                core_.events.onAnswer(request, e.what(), true, true);
+                engineFailed(e);
+            }
+        }
+        idle();
+    });
+    resumeReviews();
 }
 } // namespace hc::app

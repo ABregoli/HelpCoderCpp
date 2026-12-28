@@ -11,6 +11,7 @@
 
 #include "ai/backend.h"
 #include "ai/gpu.h"
+#include "core/app_interfaces.h"
 #include "core/settings.h"
 #include "core/types.h"
 
@@ -50,11 +51,22 @@ struct ExplainRequest {
     std::string code, context, diff, question, language = "it";
 };
 
+/// Domanda libera sul codice.
+struct QuestionRequest {
+    std::string file;                   ///< vuoto se nessun file è aperto
+    std::string code;                   ///< testo del file
+    int firstLine = 1, lastLine = 0;    ///< parte del file da mostrare
+    std::string context;                ///< porzioni pertinenti del progetto
+    std::vector<ChatTurn> history;
+    std::string question, language = "it";
+};
+
 /// Costruzione dei prompt e lettura delle risposte: funzioni pure, verificabili senza modello.
 namespace protocol {
     std::string reviewSchema(const std::vector<Category>& categories);
     std::vector<Message> reviewPrompt(const ReviewRequest& r);
     std::vector<Message> explainPrompt(const ExplainRequest& r);
+    std::vector<Message> questionPrompt(const QuestionRequest& r);
     /// Completamento per i modelli di conversazione, che non conoscono i segnaposto del completamento.
     std::vector<Message> completionPrompt(const CompletionRequest& r);
     /// Toglie dalla risposta il blocco Markdown e la parte di riga già scritta prima del cursore.
@@ -86,6 +98,7 @@ public:
     ReviewResult review(const ReviewRequest& r, std::stop_token st) const;
     /// Restituisce il modello usato.
     std::string explain(const ExplainRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const;
+    ChatResult answer(const QuestionRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const;
     /// Testo da inserire al cursore; vuoto se il modello non propone nulla di utile. Usa il modello leggero.
     std::string complete(CompletionRequest r, std::stop_token st) const;
     /// Vettori semantici; vuoto se non è configurato un modello apposito.

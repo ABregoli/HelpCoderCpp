@@ -1,0 +1,10 @@
+prefix=C:/Program Files/HelpCoderCpp
+exec_prefix=C:/Program Files/HelpCoderCpp
+libdir=C:/Program Files/HelpCoderCpp/lib
+includedir=C:/Program Files/HelpCoderCpp/include
+
+Name: llama
+Description: Port of Facebook's LLaMA model in C/C++
+Version: 1.2.0-dev
+Libs: -L${libdir} -lggml -lggml-base -lllama
+Cflags: -I${includedir}

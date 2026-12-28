@@ -134,6 +134,13 @@ std::string AiEngine::explain(const ExplainRequest& r, const std::function<void(
     ask(s, ModelRouter::choose(AiTask::Explain, {1, lines, 0}), std::move(req), onChunk, st, used);
     return used;
 }
+ChatResult AiEngine::answer(const QuestionRequest& r, const std::function<void(const std::string&)>& onChunk, std::stop_token st) const {
+    const auto s = state();
+    ChatRequest req;
+    req.messages = protocol::questionPrompt(r);
+    std::string used;
+    return ask(s, ModelRouter::choose(AiTask::Explain, {1, std::max(0, r.lastLine - r.firstLine + 1), 0}), std::move(req), onChunk, st, used);
+}
 std::vector<std::vector<float>> AiEngine::embed(const std::vector<std::string>& texts, std::stop_token st) const {
     const auto s = state();
     const auto model = s.models.model(ModelTier::Embedding);

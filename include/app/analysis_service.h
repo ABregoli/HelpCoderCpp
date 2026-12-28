@@ -33,6 +33,9 @@ public:
     void onRemoved(const std::string& path);
     /// Risponde a una domanda sul suggerimento; il testo arriva tramite IAppEvents::onExplanation.
     void explain(const Suggestion& s, const std::string& question);
+    /// Risponde a una domanda libera; file è quello corrente (nullo se non ce n'è) e il testo arriva con IAppEvents::onAnswer.
+    void ask(std::int64_t request, const std::string& question, std::vector<ChatTurn> history, const SnapshotPtr& file, int cursorLine);
+    void stopAnswer() { ai_.cancel("ask"); }
     void queryModels(const ModelSettings& m, const std::string& apiKey);
     [[nodiscard]] ExternalApiInfo externalApi(const std::string& url) const;
     std::string saveApiKey(const std::string& url, const std::string& key);
@@ -65,6 +68,8 @@ private:
     /// Regole statiche e predittive più le funzioni duplicate in altri file. Solo Parsing Thread.
     [[nodiscard]] std::vector<Suggestion> localFindings(const ProjectPtr& p, const analyzer::ParsedFile& parsed, const Settings& s) const;
     [[nodiscard]] std::vector<Suggestion> duplicateFindings(const analyzer::ParsedFile& f, const std::string& language) const;
+    /// Una richiesta dell'utente passa davanti alle analisi, che ripartono dopo.
+    void resumeReviews();
     void engineFailed(const ai::AiError& e);
     void busy(const std::string& text);
 

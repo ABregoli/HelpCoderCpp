@@ -1,0 +1,617 @@
+
+---
+events:
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineSystem.cmake:211 (message)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      The system is: Windows - 10.0.26300 - AMD64
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCCompiler.cmake:123 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Compiling the C compiler identification source file "CMakeCCompilerId.c" succeeded.
+      Compiler: C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe 
+      Build flags: /DWIN32;/D_WINDOWS;/MP
+      Id flags:  
+      
+      The output was:
+      0
+      Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+      Compilazione avviata 24/12/2026 06:57:57.
+      
+      Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\3.27.1\\CompilerIdC\\CompilerIdC.vcxproj" sul nodo 1 (destinazioni predefinite).
+      PrepareForBuild:
+        Creazione directory "Debug\\".
+        L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+        Creazione directory "Debug\\CompilerIdC.tlog\\".
+      InitializeBuildStatus:
+        Creazione di "Debug\\CompilerIdC.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+        Aggiornamento timestamp di "Debug\\CompilerIdC.tlog\\unsuccessfulbuild".
+      VcpkgTripletSelection:
+        Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+        Using normalized configuration "Release"
+      ClCompile:
+        C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /nologo /W0 /WX- /diagnostics:column /Od /D _MBCS /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"Debug\\\\" /Fd"Debug\\vc143.pdb" /external:W0 /Gd /TC /FC /errorReport:queue CMakeCCompilerId.c
+        CMakeCCompilerId.c
+      Link:
+        C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:".\\CompilerIdC.exe" /INCREMENTAL:NO /NOLOGO /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib" /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib\\manual-link" kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib "C:\\vcpkg\\installed\\x64-windows\\lib\\*.lib" /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /PDB:".\\CompilerIdC.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:".\\CompilerIdC.lib" /MACHINE:X64 Debug\\CMakeCCompilerId.obj
+        CompilerIdC.vcxproj -> C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\3.27.1\\CompilerIdC\\CompilerIdC.exe
+      PostBuildEvent:
+        for %%i in (cl.exe) do @echo CMAKE_C_COMPILER=%%~$PATH:i
+        :VCEnd
+        CMAKE_C_COMPILER=C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe
+      FinalizeBuildStatus:
+        Eliminazione del file "Debug\\CompilerIdC.tlog\\unsuccessfulbuild" in corso.
+        Aggiornamento timestamp di "Debug\\CompilerIdC.tlog\\CompilerIdC.lastbuildstate".
+      Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\3.27.1\\CompilerIdC\\CompilerIdC.vcxproj" (destinazioni predefinite) completata.
+      
+      Compilazione completata.
+          Avvisi: 0
+          Errori: 0
+      
+      Tempo trascorso 00:00:01.10
+      
+      
+      Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "CompilerIdC.exe"
+      
+      Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "CompilerIdC.vcxproj"
+      
+      The C compiler identification is MSVC, found in:
+        C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/3.27.1/CompilerIdC/CompilerIdC.exe
+      
+  -
+    kind: "message-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCXXCompiler.cmake:126 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Compiling the CXX compiler identification source file "CMakeCXXCompilerId.cpp" succeeded.
+      Compiler: C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe 
+      Build flags: /DWIN32;/D_WINDOWS;/EHsc;/MP
+      Id flags:  
+      
+      The output was:
+      0
+      Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+      Compilazione avviata 24/12/2026 06:57:59.
+      
+      Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\3.27.1\\CompilerIdCXX\\CompilerIdCXX.vcxproj" sul nodo 1 (destinazioni predefinite).
+      PrepareForBuild:
+        Creazione directory "Debug\\".
+        L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+        Creazione directory "Debug\\CompilerIdCXX.tlog\\".
+      InitializeBuildStatus:
+        Creazione di "Debug\\CompilerIdCXX.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+        Aggiornamento timestamp di "Debug\\CompilerIdCXX.tlog\\unsuccessfulbuild".
+      VcpkgTripletSelection:
+        Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+        Using normalized configuration "Release"
+      ClCompile:
+        C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /nologo /W0 /WX- /diagnostics:column /Od /D _MBCS /Gm- /EHsc /RTC1 /MDd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"Debug\\\\" /Fd"Debug\\vc143.pdb" /external:W0 /Gd /TP /FC /errorReport:queue CMakeCXXCompilerId.cpp
+        CMakeCXXCompilerId.cpp
+      Link:
+        C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:".\\CompilerIdCXX.exe" /INCREMENTAL:NO /NOLOGO /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib" /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib\\manual-link" kernel32.lib user32.lib gdi32.lib winspool.lib comdlg32.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib uuid.lib odbc32.lib odbccp32.lib "C:\\vcpkg\\installed\\x64-windows\\lib\\*.lib" /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /PDB:".\\CompilerIdCXX.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:".\\CompilerIdCXX.lib" /MACHINE:X64 Debug\\CMakeCXXCompilerId.obj
+        CompilerIdCXX.vcxproj -> C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\3.27.1\\CompilerIdCXX\\CompilerIdCXX.exe
+      PostBuildEvent:
+        for %%i in (cl.exe) do @echo CMAKE_CXX_COMPILER=%%~$PATH:i
+        :VCEnd
+        CMAKE_CXX_COMPILER=C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64\\cl.exe
+      FinalizeBuildStatus:
+        Eliminazione del file "Debug\\CompilerIdCXX.tlog\\unsuccessfulbuild" in corso.
+        Aggiornamento timestamp di "Debug\\CompilerIdCXX.tlog\\CompilerIdCXX.lastbuildstate".
+      Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\3.27.1\\CompilerIdCXX\\CompilerIdCXX.vcxproj" (destinazioni predefinite) completata.
+      
+      Compilazione completata.
+          Avvisi: 0
+          Errori: 0
+      
+      Tempo trascorso 00:00:01.10
+      
+      
+      Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.exe"
+      
+      Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "CompilerIdCXX.vcxproj"
+      
+      The CXX compiler identification is MSVC, found in:
+        C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/3.27.1/CompilerIdCXX/CompilerIdCXX.exe
+      
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    checks:
+      - "Detecting C compiler ABI info"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-k7kj0j"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-k7kj0j"
+    cmakeVariables:
+      CMAKE_C_FLAGS: "/DWIN32 /D_WINDOWS /MP"
+      CMAKE_C_FLAGS_DEBUG: "/Zi /Ob0 /Od /RTC1"
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+    buildResult:
+      variable: "CMAKE_C_ABI_COMPILED"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-k7kj0j'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_70f7f.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:00.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-k7kj0j\\cmTC_70f7f.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_70f7f.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-k7kj0j\\Debug\\".
+          Creazione directory "cmTC_70f7f.dir\\Debug\\cmTC_70f7f.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_70f7f.dir\\Debug\\cmTC_70f7f.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_70f7f.dir\\Debug\\cmTC_70f7f.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /RTC1 /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_70f7f.dir\\Debug\\\\" /Fd"cmTC_70f7f.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-3.27\\Modules\\CMakeCCompilerABI.c"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /RTC1 /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_70f7f.dir\\Debug\\\\" /Fd"cmTC_70f7f.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-3.27\\Modules\\CMakeCCompilerABI.c"
+          CMakeCCompilerABI.c
+        Link:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-k7kj0j\\Debug\\cmTC_70f7f.exe" /INCREMENTAL /ILK:"cmTC_70f7f.dir\\Debug\\cmTC_70f7f.ilk" /NOLOGO /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib" /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib\\manual-link" kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib "C:\\vcpkg\\installed\\x64-windows\\lib\\*.lib" /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-k7kj0j/Debug/cmTC_70f7f.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-k7kj0j/Debug/cmTC_70f7f.lib" /MACHINE:X64  /machine:x64 cmTC_70f7f.dir\\Debug\\CMakeCCompilerABI.obj
+          cmTC_70f7f.vcxproj -> C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-k7kj0j\\Debug\\cmTC_70f7f.exe
+        FinalizeBuildStatus:
+          Eliminazione del file "cmTC_70f7f.dir\\Debug\\cmTC_70f7f.tlog\\unsuccessfulbuild" in corso.
+          Aggiornamento timestamp di "cmTC_70f7f.dir\\Debug\\cmTC_70f7f.tlog\\cmTC_70f7f.lastbuildstate".
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-k7kj0j\\cmTC_70f7f.vcxproj" (destinazioni predefinite) completata.
+        
+        Compilazione completata.
+            Avvisi: 0
+            Errori: 0
+        
+        Tempo trascorso 00:00:01.17
+        
+      exitCode: 0
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeDetermineCompilerABI.cmake:57 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    checks:
+      - "Detecting CXX compiler ABI info"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8a7nfx"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8a7nfx"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: "/DWIN32 /D_WINDOWS /EHsc /MP"
+      CMAKE_CXX_FLAGS_DEBUG: "/Zi /Ob0 /Od /RTC1"
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+    buildResult:
+      variable: "CMAKE_CXX_ABI_COMPILED"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8a7nfx'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_cae9f.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:02.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8a7nfx\\cmTC_cae9f.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_cae9f.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8a7nfx\\Debug\\".
+          Creazione directory "cmTC_cae9f.dir\\Debug\\cmTC_cae9f.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_cae9f.dir\\Debug\\cmTC_cae9f.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_cae9f.dir\\Debug\\cmTC_cae9f.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_cae9f.dir\\Debug\\\\" /Fd"cmTC_cae9f.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-3.27\\Modules\\CMakeCXXCompilerABI.cpp"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /Od /Ob0 /D _MBCS /D WIN32 /D _WINDOWS /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /RTC1 /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_cae9f.dir\\Debug\\\\" /Fd"cmTC_cae9f.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue "C:\\Program Files\\CMake\\share\\cmake-3.27\\Modules\\CMakeCXXCompilerABI.cpp"
+          CMakeCXXCompilerABI.cpp
+        Link:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8a7nfx\\Debug\\cmTC_cae9f.exe" /INCREMENTAL /ILK:"cmTC_cae9f.dir\\Debug\\cmTC_cae9f.ilk" /NOLOGO /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib" /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib\\manual-link" kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib "C:\\vcpkg\\installed\\x64-windows\\lib\\*.lib" /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8a7nfx/Debug/cmTC_cae9f.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8a7nfx/Debug/cmTC_cae9f.lib" /MACHINE:X64  /machine:x64 cmTC_cae9f.dir\\Debug\\CMakeCXXCompilerABI.obj
+          cmTC_cae9f.vcxproj -> C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8a7nfx\\Debug\\cmTC_cae9f.exe
+        FinalizeBuildStatus:
+          Eliminazione del file "cmTC_cae9f.dir\\Debug\\cmTC_cae9f.tlog\\unsuccessfulbuild" in corso.
+          Aggiornamento timestamp di "cmTC_cae9f.dir\\Debug\\cmTC_cae9f.tlog\\cmTC_cae9f.lastbuildstate".
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8a7nfx\\cmTC_cae9f.vcxproj" (destinazioni predefinite) completata.
+        
+        Compilazione completata.
+            Avvisi: 0
+            Errori: 0
+        
+        Tempo trascorso 00:00:01.12
+        
+      exitCode: 0
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckCompilerFlag.cmake:18 (cmake_check_source_compiles)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CheckCXXCompilerFlag.cmake:34 (cmake_check_compiler_flag)"
+      - "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/CMakeLists.txt:98 (check_cxx_compiler_flag)"
+    checks:
+      - "Performing Test COMPILER_SUPPORTS_FALLTHROUGH_WARNING"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-dia4ct"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-dia4ct"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: "/DWIN32 /D_WINDOWS /EHsc /MP"
+      CMAKE_CXX_FLAGS_DEBUG: "/Zi "
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+    buildResult:
+      variable: "COMPILER_SUPPORTS_FALLTHROUGH_WARNING"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-dia4ct'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_62e35.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:26.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\cmTC_62e35.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_62e35.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\Debug\\".
+          Creazione directory "cmTC_62e35.dir\\Debug\\cmTC_62e35.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_62e35.dir\\Debug\\cmTC_62e35.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_62e35.dir\\Debug\\cmTC_62e35.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D COMPILER_SUPPORTS_FALLTHROUGH_WARNING /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_62e35.dir\\Debug\\\\" /Fd"cmTC_62e35.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue  -Wimplicit-fallthrough "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\src.cxx"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D COMPILER_SUPPORTS_FALLTHROUGH_WARNING /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_62e35.dir\\Debug\\\\" /Fd"cmTC_62e35.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue  -Wimplicit-fallthrough "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\src.cxx"
+          cl : error della riga di comando D8021 : argomento numerico '/Wimplicit-fallthrough' non valido
+        C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppCommon.targets(787,5): error MSB6006: "CL.exe" terminato con il codice 2. [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\cmTC_62e35.vcxproj]
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\cmTC_62e35.vcxproj" (destinazioni predefinite) NON COMPLETATA.
+        
+        Compilazione NON RIUSCITA.
+        
+        "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\cmTC_62e35.vcxproj" (destinazione predefinita) (1) ->
+        (destinazione: ClCompile) -> 
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppCommon.targets(787,5): error MSB6006: "CL.exe" terminato con il codice 2. [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-dia4ct\\cmTC_62e35.vcxproj]
+        
+            Avvisi: 0
+            Errori: 1
+        
+        Tempo trascorso 00:00:00.41
+        
+      exitCode: 1
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckCompilerFlag.cmake:18 (cmake_check_source_compiles)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CheckCXXCompilerFlag.cmake:34 (cmake_check_compiler_flag)"
+      - "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/CMakeLists.txt:104 (check_cxx_compiler_flag)"
+    checks:
+      - "Performing Test COMPILER_SUPPORTS_EXTRA_SEMI_WARNING"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-ugycj2"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-ugycj2"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: "/DWIN32 /D_WINDOWS /EHsc /MP"
+      CMAKE_CXX_FLAGS_DEBUG: "/Zi "
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+    buildResult:
+      variable: "COMPILER_SUPPORTS_EXTRA_SEMI_WARNING"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-ugycj2'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_74628.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:27.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\cmTC_74628.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_74628.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\Debug\\".
+          Creazione directory "cmTC_74628.dir\\Debug\\cmTC_74628.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_74628.dir\\Debug\\cmTC_74628.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_74628.dir\\Debug\\cmTC_74628.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D COMPILER_SUPPORTS_EXTRA_SEMI_WARNING /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_74628.dir\\Debug\\\\" /Fd"cmTC_74628.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue  -Wextra-semi "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\src.cxx"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D COMPILER_SUPPORTS_EXTRA_SEMI_WARNING /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_74628.dir\\Debug\\\\" /Fd"cmTC_74628.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue  -Wextra-semi "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\src.cxx"
+          cl : error della riga di comando D8021 : argomento numerico '/Wextra-semi' non valido
+        C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppCommon.targets(787,5): error MSB6006: "CL.exe" terminato con il codice 2. [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\cmTC_74628.vcxproj]
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\cmTC_74628.vcxproj" (destinazioni predefinite) NON COMPLETATA.
+        
+        Compilazione NON RIUSCITA.
+        
+        "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\cmTC_74628.vcxproj" (destinazione predefinita) (1) ->
+        (destinazione: ClCompile) -> 
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\MSBuild\\Microsoft\\VC\\v170\\Microsoft.CppCommon.targets(787,5): error MSB6006: "CL.exe" terminato con il codice 2. [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-ugycj2\\cmTC_74628.vcxproj]
+        
+            Avvisi: 0
+            Errori: 1
+        
+        Tempo trascorso 00:00:00.44
+        
+      exitCode: 1
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckCompilerFlag.cmake:18 (cmake_check_source_compiles)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CheckCXXCompilerFlag.cmake:34 (cmake_check_compiler_flag)"
+      - "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/third_party/CMakeLists.txt:38 (check_cxx_compiler_flag)"
+    checks:
+      - "Performing Test COMPILER_SUPPORTS_PIC"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-0p6pvw"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-0p6pvw"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: "/DWIN32 /D_WINDOWS /EHsc /MP"
+      CMAKE_CXX_FLAGS_DEBUG: "/Zi "
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+    buildResult:
+      variable: "COMPILER_SUPPORTS_PIC"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-0p6pvw'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_95593.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:28.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-0p6pvw\\cmTC_95593.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_95593.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-0p6pvw\\Debug\\".
+          Creazione directory "cmTC_95593.dir\\Debug\\cmTC_95593.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_95593.dir\\Debug\\cmTC_95593.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_95593.dir\\Debug\\cmTC_95593.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D COMPILER_SUPPORTS_PIC /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_95593.dir\\Debug\\\\" /Fd"cmTC_95593.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue  -fPIC "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-0p6pvw\\src.cxx"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D COMPILER_SUPPORTS_PIC /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /EHsc /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /std:c++17 /Fo"cmTC_95593.dir\\Debug\\\\" /Fd"cmTC_95593.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TP /errorReport:queue  -fPIC "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-0p6pvw\\src.cxx"
+          cl : warning della riga di comando D9002 : l'opzione sconosciuta '-fPIC' verr├á ignorata
+          src.cxx
+        Link:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-0p6pvw\\Debug\\cmTC_95593.exe" /INCREMENTAL /ILK:"cmTC_95593.dir\\Debug\\cmTC_95593.ilk" /NOLOGO /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib" /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib\\manual-link" kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib "C:\\vcpkg\\installed\\x64-windows\\lib\\*.lib" /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-0p6pvw/Debug/cmTC_95593.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-0p6pvw/Debug/cmTC_95593.lib" /MACHINE:X64  /machine:x64 cmTC_95593.dir\\Debug\\src.obj
+          cmTC_95593.vcxproj -> C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-0p6pvw\\Debug\\cmTC_95593.exe
+        FinalizeBuildStatus:
+          Eliminazione del file "cmTC_95593.dir\\Debug\\cmTC_95593.tlog\\unsuccessfulbuild" in corso.
+          Aggiornamento timestamp di "cmTC_95593.dir\\Debug\\cmTC_95593.tlog\\cmTC_95593.lastbuildstate".
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-0p6pvw\\cmTC_95593.vcxproj" (destinazioni predefinite) completata.
+        
+        Compilazione completata.
+            Avvisi: 0
+            Errori: 0
+        
+        Tempo trascorso 00:00:00.90
+        
+      exitCode: 0
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CheckCSourceCompiles.cmake:52 (cmake_check_source_compiles)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/FindThreads.cmake:97 (CHECK_C_SOURCE_COMPILES)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/FindThreads.cmake:163 (_threads_check_libc)"
+      - "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/libshaderc_util/CMakeLists.txt:49 (find_package)"
+    checks:
+      - "Performing Test CMAKE_HAVE_LIBC_PTHREAD"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-qiwlup"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-qiwlup"
+    cmakeVariables:
+      CMAKE_C_FLAGS: "/DWIN32 /D_WINDOWS /MP"
+      CMAKE_C_FLAGS_DEBUG: "/Zi "
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+    buildResult:
+      variable: "CMAKE_HAVE_LIBC_PTHREAD"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-qiwlup'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_a698e.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:31.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\cmTC_a698e.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_a698e.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\Debug\\".
+          Creazione directory "cmTC_a698e.dir\\Debug\\cmTC_a698e.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_a698e.dir\\Debug\\cmTC_a698e.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_a698e.dir\\Debug\\cmTC_a698e.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D CMAKE_HAVE_LIBC_PTHREAD /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_a698e.dir\\Debug\\\\" /Fd"cmTC_a698e.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\src.c"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D CMAKE_HAVE_LIBC_PTHREAD /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_a698e.dir\\Debug\\\\" /Fd"cmTC_a698e.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\src.c"
+          src.c
+        C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\src.c(1,10): error C1083: Non ├¿ possibile aprire il file inclusione: 'pthread.h': No such file or directory [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\cmTC_a698e.vcxproj]
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\cmTC_a698e.vcxproj" (destinazioni predefinite) NON COMPLETATA.
+        
+        Compilazione NON RIUSCITA.
+        
+        "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\cmTC_a698e.vcxproj" (destinazione predefinita) (1) ->
+        (destinazione: ClCompile) -> 
+          C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\src.c(1,10): error C1083: Non ├¿ possibile aprire il file inclusione: 'pthread.h': No such file or directory [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-qiwlup\\cmTC_a698e.vcxproj]
+        
+            Avvisi: 0
+            Errori: 1
+        
+        Tempo trascorso 00:00:00.44
+        
+      exitCode: 1
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CheckLibraryExists.cmake:69 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/FindThreads.cmake:112 (CHECK_LIBRARY_EXISTS)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/FindThreads.cmake:175 (_threads_check_lib)"
+      - "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/libshaderc_util/CMakeLists.txt:49 (find_package)"
+    checks:
+      - "Looking for pthread_create in pthreads"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-sd68ye"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-sd68ye"
+    cmakeVariables:
+      CMAKE_C_FLAGS: "/DWIN32 /D_WINDOWS /MP"
+      CMAKE_C_FLAGS_DEBUG: "/Zi "
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+    buildResult:
+      variable: "CMAKE_HAVE_PTHREADS_CREATE"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-sd68ye'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_31767.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:31.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\cmTC_31767.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_31767.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\Debug\\".
+          Creazione directory "cmTC_31767.dir\\Debug\\cmTC_31767.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_31767.dir\\Debug\\cmTC_31767.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_31767.dir\\Debug\\cmTC_31767.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D CHECK_FUNCTION_EXISTS=pthread_create /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_31767.dir\\Debug\\\\" /Fd"cmTC_31767.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\CheckFunctionExists.c"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D CHECK_FUNCTION_EXISTS=pthread_create /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_31767.dir\\Debug\\\\" /Fd"cmTC_31767.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\CheckFunctionExists.c"
+          CheckFunctionExists.c
+        Link:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\Debug\\cmTC_31767.exe" /INCREMENTAL /ILK:"cmTC_31767.dir\\Debug\\cmTC_31767.ilk" /NOLOGO /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib" /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib\\manual-link" pthreads.lib kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib "C:\\vcpkg\\installed\\x64-windows\\lib\\*.lib" /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-sd68ye/Debug/cmTC_31767.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-sd68ye/Debug/cmTC_31767.lib" /MACHINE:X64  /machine:x64 cmTC_31767.dir\\Debug\\CheckFunctionExists.obj
+        LINK : fatal error LNK1104: impossibile aprire il file 'pthreads.lib' [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\cmTC_31767.vcxproj]
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\cmTC_31767.vcxproj" (destinazioni predefinite) NON COMPLETATA.
+        
+        Compilazione NON RIUSCITA.
+        
+        "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\cmTC_31767.vcxproj" (destinazione predefinita) (1) ->
+        (destinazione: Link) -> 
+          LINK : fatal error LNK1104: impossibile aprire il file 'pthreads.lib' [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-sd68ye\\cmTC_31767.vcxproj]
+        
+            Avvisi: 0
+            Errori: 1
+        
+        Tempo trascorso 00:00:00.70
+        
+      exitCode: 1
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/CheckLibraryExists.cmake:69 (try_compile)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/FindThreads.cmake:112 (CHECK_LIBRARY_EXISTS)"
+      - "C:/Program Files/CMake/share/cmake-3.27/Modules/FindThreads.cmake:176 (_threads_check_lib)"
+      - "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/libshaderc_util/CMakeLists.txt:49 (find_package)"
+    checks:
+      - "Looking for pthread_create in pthread"
+    directories:
+      source: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8oeej5"
+      binary: "C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8oeej5"
+    cmakeVariables:
+      CMAKE_C_FLAGS: "/DWIN32 /D_WINDOWS /MP"
+      CMAKE_C_FLAGS_DEBUG: "/Zi "
+      CMAKE_EXE_LINKER_FLAGS: "/machine:x64"
+      CMAKE_MSVC_RUNTIME_LIBRARY: "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+    buildResult:
+      variable: "CMAKE_HAVE_PTHREAD_CREATE"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8oeej5'
+        
+        Run Build Command(s): "C:/Program Files/Microsoft Visual Studio/2022/Community/MSBuild/Current/Bin/amd64/MSBuild.exe" cmTC_62c83.vcxproj /p:Configuration=Debug /p:Platform=x64 /p:VisualStudioVersion=17.0 /v:n
+        Versione di MSBuild 17.14.60+43b635718 per .NET Framework
+        Compilazione avviata 24/12/2026 06:58:32.
+        
+        Progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\cmTC_62c83.vcxproj" sul nodo 1 (destinazioni predefinite).
+        PrepareForBuild:
+          Creazione directory "cmTC_62c83.dir\\Debug\\".
+          L'output strutturato ├¿ abilitato. La formattazione della diagnostica del compilatore rifletter├á la gerarchia degli errori. Per altri dettagli, vedere https://aka.ms/cpp/structured-output.
+          Creazione directory "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\Debug\\".
+          Creazione directory "cmTC_62c83.dir\\Debug\\cmTC_62c83.tlog\\".
+        InitializeBuildStatus:
+          Creazione di "cmTC_62c83.dir\\Debug\\cmTC_62c83.tlog\\unsuccessfulbuild". ├ê stato specificato "AlwaysCreate".
+          Aggiornamento timestamp di "cmTC_62c83.dir\\Debug\\cmTC_62c83.tlog\\unsuccessfulbuild".
+        VcpkgTripletSelection:
+          Using triplet "x64-windows" from "C:\\vcpkg\\installed\\x64-windows\\"
+          Using normalized configuration "Release"
+        ClCompile:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\CL.exe /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D CHECK_FUNCTION_EXISTS=pthread_create /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_62c83.dir\\Debug\\\\" /Fd"cmTC_62c83.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\CheckFunctionExists.c"
+          Microsoft (R) C/C++ Optimizing Compiler versione 19.44.35229 per x64
+          Copyright (C) Microsoft Corporation. Tutti i diritti  sono riservati.
+          cl /c /I"C:\\vcpkg\\installed\\x64-windows\\include" /Zi /W1 /WX- /diagnostics:column /MP /O2 /D _MBCS /D WIN32 /D _WINDOWS /D CHECK_FUNCTION_EXISTS=pthread_create /D "CMAKE_INTDIR=\\"Debug\\"" /Gm- /MTd /GS /fp:precise /Zc:wchar_t /Zc:forScope /Zc:inline /Fo"cmTC_62c83.dir\\Debug\\\\" /Fd"cmTC_62c83.dir\\Debug\\vc143.pdb" /external:W1 /Gd /TC /errorReport:queue "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\CheckFunctionExists.c"
+          CheckFunctionExists.c
+        Link:
+          C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Tools\\MSVC\\14.44.35207\\bin\\HostX64\\x64\\link.exe /ERRORREPORT:QUEUE /OUT:"C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\Debug\\cmTC_62c83.exe" /INCREMENTAL /ILK:"cmTC_62c83.dir\\Debug\\cmTC_62c83.ilk" /NOLOGO /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib" /LIBPATH:"C:\\vcpkg\\installed\\x64-windows\\lib\\manual-link" pthread.lib kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib "C:\\vcpkg\\installed\\x64-windows\\lib\\*.lib" /MANIFEST /MANIFESTUAC:"level='asInvoker' uiAccess='false'" /manifest:embed /DEBUG /PDB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8oeej5/Debug/cmTC_62c83.pdb" /SUBSYSTEM:CONSOLE /TLBID:1 /DYNAMICBASE /NXCOMPAT /IMPLIB:"C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/CMakeScratch/TryCompile-8oeej5/Debug/cmTC_62c83.lib" /MACHINE:X64  /machine:x64 cmTC_62c83.dir\\Debug\\CheckFunctionExists.obj
+        LINK : fatal error LNK1104: impossibile aprire il file 'pthread.lib' [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\cmTC_62c83.vcxproj]
+        Compilazione progetto "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\cmTC_62c83.vcxproj" (destinazioni predefinite) NON COMPLETATA.
+        
+        Compilazione NON RIUSCITA.
+        
+        "C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\cmTC_62c83.vcxproj" (destinazione predefinita) (1) ->
+        (destinazione: Link) -> 
+          LINK : fatal error LNK1104: impossibile aprire il file 'pthread.lib' [C:\\AB_Project\\Software\\Help coder cpp\\HelpCoderCpp\\vk-shaderc\\CMakeFiles\\CMakeScratch\\TryCompile-8oeej5\\cmTC_62c83.vcxproj]
+        
+            Avvisi: 0
+            Errori: 1
+        
+        Tempo trascorso 00:00:00.68
+        
+      exitCode: 1
+...

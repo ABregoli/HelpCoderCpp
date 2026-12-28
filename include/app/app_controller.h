@@ -28,6 +28,8 @@ public:
     void reject(std::int64_t id) override;
     void snooze(std::int64_t id) override;
     void explain(std::int64_t id, const std::string& question) override;
+    void ask(std::int64_t request, const std::string& question, const std::vector<ChatTurn>& history) override;
+    void stopAnswer() override;
     void requestPatch(std::int64_t id) override;
     void approvePatch(std::int64_t id, const std::vector<std::size_t>& hunks) override { patches_.approve(id, hunks); }
     void applyApproved() override { patches_.applyApproved(); }
@@ -70,6 +72,7 @@ private:
     learning::PreferenceModel preferences_;       ///< solo Database Worker
     std::mutex fileMutex_;
     std::string currentFile_, editorKey_;
+    int currentLine_ = 0;                         ///< riga del cursore nel file corrente; protetta da fileMutex_
     AnalysisService analysis_;
     CompletionService completion_;
     integration::EditorServer editors_;

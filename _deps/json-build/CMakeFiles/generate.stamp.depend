@@ -1,0 +1,11 @@
+# CMake generation dependency list for this directory.
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/CMakeFiles/cmake.verify_globs
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/json-src/CMakeLists.txt
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/json-src/cmake/config.cmake.in
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/json-src/cmake/nlohmann_jsonConfigVersion.cmake.in
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/json-src/cmake/pkg-config.pc.in
+C:/Program Files/CMake/share/cmake-3.27/Modules/CMakePackageConfigHelpers.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/ExternalProject.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/ExternalProject/shared_internal_commands.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/GNUInstallDirs.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/WriteBasicConfigVersionFile.cmake

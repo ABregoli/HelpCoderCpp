@@ -41,7 +41,7 @@ AppController::AppController(AppPaths paths, IAppEvents& events, ai::BackendFact
                         core_.refreshOverview();
                     });
                 },
-                [this](const std::string& p, int) { { std::lock_guard l(fileMutex_); currentFile_ = p; } core_.status([&](AppStatus& s) { s.currentFile = p; }); }}),
+                [this](const std::string& p, int line) { { std::lock_guard l(fileMutex_); currentFile_ = p; currentLine_ = line; } core_.status([&](AppStatus& s) { s.currentFile = p; }); }}),
       patches_(core_, monitor_, editors_, [this](const Suggestion& s, const std::string& text) {
           recordFeedback(FeedbackKind::Applied, s, s.alternativeCode);
           board_.remove(s.id);
@@ -83,7 +83,7 @@ void AppController::openProject(const std::string& root) {
     core_.setProject(nullptr);
     analysis_.open(nullptr);
     patches_.reset();
-    { std::lock_guard l(fileMutex_); currentFile_.clear(); }
+    { std::lock_guard l(fileMutex_); currentFile_.clear(); currentLine_ = 0; }
     if (s.lastProject != p->root) { s.lastProject = p->root; core_.setSettings(s); }
     core_.database.submit(Priority::ImmediateSyntax, "open", [this, p, s](std::stop_token) {
         p->id = core_.store.openProject(p->root, p->name);
@@ -98,7 +98,12 @@ void AppController::openProject(const std::string& root) {
     });
 }
 void AppController::onChanged(ChangeEvent e) {
-    { std::lock_guard l(fileMutex_); currentFile_ = e.snapshot->path; }
+    {
+        std::lock_guard l(fileMutex_);
+        if (currentFile_ != e.snapshot->path) currentLine_ = 0;
+        currentFile_ = e.snapshot->path;
+        if (const int line = e.cursorLine > 0 ? e.cursorLine : e.firstLine; line > 0) currentLine_ = line;
+    }
     analysis_.onChange(std::move(e));
 }
 void AppController::onEditorAnalyze(const std::string& path) {
@@ -176,6 +181,16 @@ void AppController::snooze(std::int64_t id) {
     });
 }
 void AppController::explain(std::int64_t id, const std::string& q) { withSuggestion(id, [this, q](const Suggestion& s) { analysis_.explain(s, q); }); }
+// Passano entrambe dal Database Worker, così un'interruzione non può precedere la domanda che deve fermare.
+void AppController::ask(std::int64_t request, const std::string& question, const std::vector<ChatTurn>& history) {
+    core_.database.submit(Priority::Critical, {}, [this, request, question, history](std::stop_token) {
+        std::string path;
+        int line = 0;
+        { std::lock_guard l(fileMutex_); path = currentFile_; line = currentLine_; }
+        analysis_.ask(request, question, history, path.empty() ? SnapshotPtr{} : monitor_.current(path), line);
+    });
+}
+void AppController::stopAnswer() { core_.database.submit(Priority::Critical, {}, [this](std::stop_token) { analysis_.stopAnswer(); }); }
 void AppController::requestPatch(std::int64_t id) { withSuggestion(id, [this](const Suggestion& s) { patches_.preview(s); }); }
 
 void AppController::configureEditors(const Settings& s) {

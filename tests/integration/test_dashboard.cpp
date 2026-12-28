@@ -28,6 +28,9 @@ struct RecordedActions final : IAppActions {
     void reject(std::int64_t i) override { log.push_back("reject " + std::to_string(i)); }
     void snooze(std::int64_t i) override { log.push_back("snooze " + std::to_string(i)); }
     void explain(std::int64_t i, const std::string&) override { log.push_back("explain " + std::to_string(i)); }
+    std::size_t history = 0;
+    void ask(std::int64_t i, const std::string& q, const std::vector<ChatTurn>& h) override { history = h.size(); log.push_back("ask " + std::to_string(i) + " " + q); }
+    void stopAnswer() override { log.push_back("stop"); }
     void requestPatch(std::int64_t i) override { log.push_back("patch " + std::to_string(i)); }
     void approvePatch(std::int64_t i, const std::vector<std::size_t>& h) override { log.push_back("approve " + std::to_string(i) + " " + std::to_string(h.size())); }
     void applyApproved() override { log.push_back("apply"); }
@@ -137,6 +140,22 @@ TEST_F(DashboardTest, CardButtonsCallActions) {
         pump();
     }
     EXPECT_EQ(actions.log, (std::vector<std::string>{"accept 7", "reject 7", "patch 7", "snooze 7", "explain 7"}));
+}
+TEST_F(DashboardTest, QuestionsKeepTheConversation) {
+    actions.log.clear();
+    d->sendQuestion("  ");
+    d->sendQuestion("Prima?");
+    d->sendQuestion("ignorata mentre arriva la risposta");
+    d->onAnswer(1, "Risposta", true, false);
+    pump();
+    d->sendQuestion("Seconda?");
+    EXPECT_EQ(actions.history, 1u);
+    d->stopQuestion();
+    d->onAnswer(2, "in ritardo", true, false);
+    pump();
+    EXPECT_EQ(actions.log, (std::vector<std::string>{"ask 1 Prima?", "ask 2 Seconda?", "stop"}));
+    EXPECT_NE(d->conversation().find("Risposta"), std::string::npos);
+    EXPECT_EQ(d->conversation().find("in ritardo"), std::string::npos);
 }
 TEST_F(DashboardTest, DiffWindowApprovesBeforeApplying) {
     d->onPatchReady({7, "t", "/p/a.cpp", "", "a\nb\nc\nd\n", "a\nB\nc\nD\n", 0});

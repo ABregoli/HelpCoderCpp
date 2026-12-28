@@ -1,0 +1,16 @@
+# CMake generation dependency list for this directory.
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/CMakeFiles/cmake.verify_globs
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/CMakeLists.txt
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/cmake/setup_build.cmake
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/vk-shaderc/_deps/shaderc-src/cmake/utils.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/CheckCXXCompilerFlag.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/CheckCXXSourceCompiles.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/FindPackageHandleStandardArgs.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/FindPackageMessage.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/FindPython.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/FindPython/Support.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/GNUInstallDirs.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckCompilerFlag.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckFlagCommonConfig.cmake
+C:/Program Files/CMake/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake

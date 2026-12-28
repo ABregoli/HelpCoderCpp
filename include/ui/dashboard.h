@@ -15,6 +15,7 @@
 
 class Fl_Input;
 class Fl_Menu_Button;
+class Fl_Multiline_Input;
 class Fl_Text_Buffer;
 class Fl_Text_Display;
 
@@ -52,6 +53,12 @@ public:
     void showCode(const Suggestion& s);
     void openSettings();
     void openLearning();
+    /// Invia una domanda dalla scheda Domande; ignorata se vuota o se è in arrivo una risposta.
+    void sendQuestion(const std::string& question);
+    void stopQuestion();
+    void newConversation();
+    /// Testo della conversazione mostrata.
+    [[nodiscard]] std::string conversation() const;
     [[nodiscard]] Dispatcher& dispatcher() { return dispatcher_; }
 
     void onStatus(const AppStatus&) override;
@@ -60,6 +67,7 @@ public:
     void onPatchReady(const PatchPreview&) override;
     void onPatchOutcome(const PatchOutcome&) override;
     void onExplanation(std::int64_t id, const std::string& chunk, bool done) override;
+    void onAnswer(std::int64_t request, const std::string& chunk, bool done, bool failed) override;
     void onLearning(const LearningView&) override;
     void onModels(const std::vector<std::string>&, const std::string& error) override;
     void onGpus(const std::vector<std::string>& names) override;
@@ -69,6 +77,7 @@ public:
 
 private:
     class MainWindow;
+    enum class Center { Code, Explanation, Chat };
     void build();
     void layout();
     void applyWindowSettings(const WindowSettings& w);
@@ -78,7 +87,9 @@ private:
     void chooseProject();
     void toggleRealtime();
     void startExplanation(const Suggestion& s, const std::string& question);
-    void showCenter(bool explanation);
+    void showCenter(Center view);
+    void appendChat(const std::string& text);
+    void finishTurn(bool keep);
     void notice(Severity s, const std::string& text);
     static void tick(void* self);
 
@@ -114,6 +125,13 @@ private:
     FlatButton *ask_ = nullptr, *tabCode_ = nullptr, *tabAnswer_ = nullptr;
     std::vector<FlatButton*> tools_;
     FlatButton *full_ = nullptr, *compact_ = nullptr, *miniButton_ = nullptr, *top_ = nullptr, *realtime_ = nullptr;
-    bool showAnswer_ = false;
+    Center view_ = Center::Code;
+    std::unique_ptr<Fl_Text_Buffer> chatText_;
+    Fl_Text_Display* chat_ = nullptr;
+    Fl_Multiline_Input* prompt_ = nullptr;
+    FlatButton *send_ = nullptr, *reset_ = nullptr, *tabChat_ = nullptr;
+    std::vector<ChatTurn> turns_;                       ///< conversazione conclusa
+    ChatTurn pending_;                                  ///< scambio in corso
+    std::int64_t asking_ = 0, requests_ = 0;            ///< asking_ 0: nessuna risposta attesa
 };
 } // namespace hc::ui

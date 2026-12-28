@@ -27,6 +27,8 @@ struct Recorder final : IAppEvents {
     void onPatchReady(const PatchPreview& p) override { set([&] { previews.push_back(p); }); }
     void onPatchOutcome(const PatchOutcome& o) override { set([&] { outcomes.push_back(o); }); }
     void onExplanation(std::int64_t, const std::string& c, bool d) override { set([&] { explanation += c; explained = explained || d; }); }
+    std::string answer; int answered = 0;
+    void onAnswer(std::int64_t, const std::string& c, bool d, bool) override { set([&] { answer += c; answered += d ? 1 : 0; }); }
     void onLearning(const LearningView& v) override { set([&] { learning = v; }); }
     void onModels(const std::vector<std::string>& v, const std::string&) override { set([&] { models = v; }); }
     void onGpus(const std::vector<std::string>& n) override { set([&] { gpus = n; gpusKnown = true; }); }
@@ -247,6 +249,20 @@ TEST_F(AppTest, ExplanationPreemptsAndReviewResumes) {
     ASSERT_TRUE(ui.eventually([&] { return ui.explained; }));
     EXPECT_NE(ui.explanation.find("delete[]"), std::string::npos);
     EXPECT_TRUE(waitFor("Limite errato del ciclo")) << "l'analisi interrotta riparte";
+}
+TEST_F(AppTest, AnswersQuestionsAboutTheCurrentFile) {
+    script->reply = [](const ai::ChatRequest& r, auto) { return r.jsonSchema.empty() ? std::string("Somma gli elementi.") : std::string(R"({"suggestions":[]})"); };
+    start();
+    write(kCode);
+    ASSERT_TRUE(waitFor("delete-mismatch"));
+    app->ask(1, "Che cosa fa sum?", {});
+    ASSERT_TRUE(ui.eventually([&] { return ui.answered == 1; }));
+    EXPECT_EQ(ui.answer, "Somma gli elementi.");
+    app->drain();
+    std::lock_guard l(script->m);
+    EXPECT_TRUE(std::any_of(script->prompts.begin(), script->prompts.end(), [](const std::string& p) {
+        return p.find("Question: Che cosa fa sum?") != std::string::npos && p.find("int sum(") != std::string::npos;
+    }));
 }
 TEST_F(AppTest, BrokenAiPatchIsNotOffered) {
     script->reply = [](const auto&, auto) { return aiReply("    for (int i = 0; i <= 10; ++i) {", "    for (int i = 0; i < v.size(; ++i) {{"); };

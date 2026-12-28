@@ -1,9 +1,11 @@
 #include "ui/dashboard.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include <FL/Fl.H>
 #include <FL/Fl_Input.H>
+#include <FL/Fl_Multiline_Input.H>
 #include <FL/Fl_Native_File_Chooser.H>
 #include <FL/Fl_Text_Buffer.H>
 #include <FL/Fl_Text_Display.H>
@@ -19,6 +21,7 @@
 #include "ui/suggestion_list.h"
 #include "ui/widgets.h"
 #include "utils/file_util.h"
+#include "utils/string_util.h"
 
 namespace hc::ui {
 namespace { constexpr const char* kCodeHint = "// Seleziona un suggerimento per vedere qui il codice interessato."; }
@@ -26,6 +29,18 @@ namespace { constexpr const char* kCodeHint = "// Seleziona un suggerimento per 
 namespace {
 constexpr int kToolbar = 46, kHeader = 50, kNotice = 30, kGap = 8;
 constexpr std::size_t kLeftTools = 5;  ///< pulsanti a sinistra; gli altri scelgono la modalità della finestra
+constexpr const char* kChatHint = "Fai una domanda sul codice: il modello vede il file aperto e le parti del progetto pertinenti.\nInvio per inviare, Maiusc+Invio per andare a capo.\n\n";
+
+/// Campo di testo su più righe in cui Invio invia e Maiusc+Invio va a capo.
+class PromptInput : public Fl_Multiline_Input {
+public:
+    using Fl_Multiline_Input::Fl_Multiline_Input;
+    int handle(int e) override {
+        const bool enter = e == FL_KEYBOARD && (Fl::event_key() == FL_Enter || Fl::event_key() == FL_KP_Enter);
+        if (enter && !Fl::event_state(FL_SHIFT)) { do_callback(); return 1; }
+        return Fl_Multiline_Input::handle(e);
+    }
+};
 }
 
 /// Finestra principale: segnala ridimensionamento e trascinamento dei separatori.
@@ -65,6 +80,7 @@ Dashboard::Dashboard(std::filesystem::path resources) : resources_(std::move(res
 Dashboard::~Dashboard() {
     Fl::remove_timeout(&Dashboard::tick, this);
     if (answer_) answer_->buffer(nullptr);
+    if (chat_) chat_->buffer(nullptr);
 }
 
 Fl_Window& Dashboard::mainWindow() { return *main_; }
@@ -111,8 +127,9 @@ void Dashboard::build() {
     noticeBar_->hide();
 
     center_ = new Panel(0, 0, 400, 400);
-    tabCode_ = new FlatButton(0, 0, 10, 26, "Codice", [this] { showCenter(false); });
-    tabAnswer_ = new FlatButton(0, 0, 10, 26, "Approfondimento", [this] { showCenter(true); });
+    tabCode_ = new FlatButton(0, 0, 10, 26, "Codice", [this] { showCenter(Center::Code); });
+    tabAnswer_ = new FlatButton(0, 0, 10, 26, "Approfondimento", [this] { showCenter(Center::Explanation); });
+    tabChat_ = new FlatButton(0, 0, 10, 26, "Domande", [this] { showCenter(Center::Chat); prompt_->take_focus(); });
     code_ = new CodeView(0, 0, 100, 100);
     code_->setCode(kCodeHint);
     explanation_ = std::make_unique<Fl_Text_Buffer>();
@@ -128,6 +145,22 @@ void Dashboard::build() {
     question_->tooltip("Domanda sul suggerimento selezionato");
     question_->callback([](Fl_Widget*, void* p) { auto* d = static_cast<Dashboard*>(p); d->startExplanation(d->selected_, d->question_->value()); }, this);
     ask_ = new FlatButton(0, 0, 80, 28, "Chiedi", [this] { startExplanation(selected_, question_->value()); }, true);
+    chatText_ = std::make_unique<Fl_Text_Buffer>();
+    chatText_->text(kChatHint);
+    chat_ = new Fl_Text_Display(0, 0, 100, 100);
+    chat_->buffer(chatText_.get());
+    chat_->box(FL_FLAT_BOX);
+    chat_->wrap_mode(Fl_Text_Display::WRAP_AT_BOUNDS, 0);
+    chat_->scrollbar_size(12);
+    prompt_ = new PromptInput(0, 0, 100, 56);
+    prompt_->box(FL_FLAT_BOX);
+    prompt_->wrap(1);
+    prompt_->tooltip("Domanda sul codice (Invio per inviare, Maiusc+Invio per andare a capo)");
+    prompt_->when(FL_WHEN_NEVER);
+    prompt_->callback([](Fl_Widget*, void* p) { auto* d = static_cast<Dashboard*>(p); d->sendQuestion(d->prompt_->value()); }, this);
+    send_ = new FlatButton(0, 0, 80, 26, "Chiedi", [this] { if (asking_) stopQuestion(); else sendQuestion(prompt_->value()); }, true);
+    reset_ = new FlatButton(0, 0, 80, 26, "Nuova", [this] { newConversation(); });
+    reset_->tooltip("Inizia una nuova conversazione");
     center_->end();
 
     side_ = new Panel(0, 0, 400, 400, &Theme::background);
@@ -137,7 +170,7 @@ void Dashboard::build() {
         clippedText(std::to_string(n) + (n == 1 ? " aperto" : " aperti"), side_->x(), side_->y(), side_->w() - 14, 28, kFont, theme().textSize, theme().muted, FL_ALIGN_RIGHT);
     });
     SuggestionActions sa;
-    sa.select = [this](const Suggestion& s) { selected_ = s; if (window_.mode == DashboardMode::Full && !showAnswer_) showCode(s); };
+    sa.select = [this](const Suggestion& s) { selected_ = s; if (window_.mode == DashboardMode::Full && view_ == Center::Code) showCode(s); };
     sa.accept = [this](const Suggestion& s) { actions_->accept(s.id); };
     sa.reject = [this](const Suggestion& s) { actions_->reject(s.id); };
     sa.snooze = [this](const Suggestion& s) { actions_->snooze(s.id); };
@@ -166,7 +199,7 @@ void Dashboard::build() {
     learning_ = std::make_unique<LearningWindow>(*actions_);
     realtime_->setSelected(actions_->settings().realtimeCode);
     applyWindowSettings(window_);
-    showCenter(false);
+    showCenter(Center::Code);
 }
 
 void Dashboard::show() {
@@ -290,31 +323,91 @@ void Dashboard::layout() {
         bottom_->show();
         const int cx = kGap, cw = w - sw - 3 * kGap;
         center_->Fl_Widget::resize(cx, top, cw, mh);
-        tabCode_->resize(cx + 8, top + 6, 100, 26);
-        tabAnswer_->resize(cx + 114, top + 6, 150, 26);
+        tabCode_->resize(cx + 8, top + 6, 74, 26);
+        tabAnswer_->resize(cx + 86, top + 6, 128, 26);
+        tabChat_->resize(cx + 218, top + 6, 70, 26);
         code_->resize(cx + 8, top + 38, cw - 16, std::max(20, mh - 46));
         answer_->resize(cx + 8, top + 38, cw - 16, std::max(20, mh - 82));
         question_->resize(cx + 8, top + mh - 36, cw - 104, 28);
         ask_->resize(cx + cw - 88, top + mh - 36, 80, 28);
+        chat_->resize(cx + 8, top + 38, cw - 16, std::max(20, mh - 110));
+        prompt_->resize(cx + 8, top + mh - 64, cw - 104, 56);
+        send_->resize(cx + cw - 88, top + mh - 64, 80, 26);
+        reset_->resize(cx + cw - 88, top + mh - 34, 80, 26);
         placeSide(cx + cw + kGap, top, sw, mh);
         bottom_->resize(kGap, h - bh - kGap, w - 2 * kGap, bh);
     }
     main_->redraw();
 }
 
-void Dashboard::showCenter(bool explanation) {
-    showAnswer_ = explanation;
-    tabCode_->setSelected(!explanation);
-    tabAnswer_->setSelected(explanation);
-    explanation ? code_->hide() : code_->show();
-    for (Fl_Widget* w : {static_cast<Fl_Widget*>(answer_), static_cast<Fl_Widget*>(question_), static_cast<Fl_Widget*>(ask_)}) explanation ? w->show() : w->hide();
+void Dashboard::showCenter(Center view) {
+    view_ = view;
+    tabCode_->setSelected(view == Center::Code);
+    tabAnswer_->setSelected(view == Center::Explanation);
+    tabChat_->setSelected(view == Center::Chat);
+    const auto visible = [view](Center c, std::initializer_list<Fl_Widget*> widgets) {
+        for (auto* w : widgets) view == c ? w->show() : w->hide();
+    };
+    visible(Center::Code, {code_});
+    visible(Center::Explanation, {answer_, question_, ask_});
+    visible(Center::Chat, {chat_, prompt_, send_, reset_});
     const auto& t = theme();
-    answer_->color(t.code); answer_->textcolor(t.text); answer_->textfont(kFont); answer_->textsize(t.textSize);
+    for (auto* d : {answer_, chat_}) { d->color(t.code); d->textcolor(t.text); d->textfont(kFont); d->textsize(t.textSize); }
     question_->color(t.raised); question_->textcolor(t.text); question_->textsize(t.textSize); question_->cursor_color(t.text);
+    prompt_->color(t.raised); prompt_->textcolor(t.text); prompt_->textsize(t.textSize); prompt_->cursor_color(t.text);
     center_->redraw();
 }
+void Dashboard::appendChat(const std::string& text) {
+    chatText_->append(text.c_str());
+    chat_->insert_position(chatText_->length());
+    chat_->show_insert_position();
+}
+std::string Dashboard::conversation() const {
+    char* text = chatText_->text();
+    std::string out = text;
+    std::free(text);
+    return out;
+}
+void Dashboard::sendQuestion(const std::string& question) {
+    const std::string q{util::trim(question)};
+    if (q.empty() || asking_) return;
+    if (turns_.empty()) chatText_->text("");
+    pending_ = {q, {}};
+    asking_ = ++requests_;
+    const auto file = status_.currentFile.empty() ? std::string{} : " (" + fileName(status_.currentFile) + ")";
+    appendChat("Tu" + file + ": " + q + "\n\nIA: ");
+    prompt_->value("");
+    send_->copy_label("Interrompi");
+    actions_->ask(asking_, q, turns_);
+}
+void Dashboard::finishTurn(bool keep) {
+    if (keep && !pending_.answer.empty()) turns_.push_back(std::move(pending_));
+    pending_ = {};
+    asking_ = 0;
+    send_->copy_label("Chiedi");
+    appendChat("\n\n");
+}
+void Dashboard::stopQuestion() {
+    if (!asking_) return;
+    actions_->stopAnswer();
+    appendChat(" [interrotta]");
+    finishTurn(true);
+}
+void Dashboard::newConversation() {
+    stopQuestion();
+    turns_.clear();
+    chatText_->text(kChatHint);
+}
+void Dashboard::onAnswer(std::int64_t request, const std::string& chunk, bool done, bool failed) {
+    dispatcher_.post([this, request, chunk, done, failed] {
+        if (request != asking_) return;
+        appendChat(chunk);
+        if (!failed) pending_.answer += chunk;
+        if (done) finishTurn(!failed);
+    });
+}
 void Dashboard::showCode(const Suggestion& s) {
-    showCenter(false);
+    showCenter(Center::Code);
     if (s.snapshot) code_->setCode(s.snapshot->text, s.line, s.endLine);
     else code_->setCode(s.affectedCode, 0, 0);
 }
@@ -324,7 +417,7 @@ void Dashboard::startExplanation(const Suggestion& s, const std::string& questio
     explaining_ = s.id;
     explanation_->text((s.title + "\n\n" + (question.empty() ? "" : "Domanda: " + question + "\n\n")).c_str());
     question_->value("");
-    showCenter(true);
+    showCenter(Center::Explanation);
     actions_->explain(s.id, question);
 }
 void Dashboard::chooseProject() {
@@ -362,7 +455,7 @@ void Dashboard::settingsSaved(const Settings& s) {
         code_->applyTheme();
         settings_->color(theme().background);
         setDarkTitleBar(*main_, theme().dark);
-        showCenter(showAnswer_);
+        showCenter(view_);
         refreshSuggestions();
     }
     auto w = s.window;
@@ -463,6 +556,6 @@ void Dashboard::onDownload(const DownloadStatus& d) {
 }
 void Dashboard::onNotice(Severity s, const std::string& t) { dispatcher_.post([this, s, t] { notice(s, t); }); }
 void Dashboard::onProjectOpened(const std::string&) {
-    dispatcher_.post([this] { suggestions_.clear(); selected_ = {}; code_->setCode(kCodeHint); refreshSuggestions(); });
+    dispatcher_.post([this] { newConversation(); suggestions_.clear(); selected_ = {}; code_->setCode(kCodeHint); refreshSuggestions(); });
 }
 } // namespace hc::ui

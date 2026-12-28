@@ -1,0 +1,3 @@
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/treesittercpp-subbuild/CMakeFiles/treesittercpp-populate.dir
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/treesittercpp-subbuild/CMakeFiles/ALL_BUILD.dir
+C:/AB_Project/Software/Help coder cpp/HelpCoderCpp/_deps/treesittercpp-subbuild/CMakeFiles/ZERO_CHECK.dir

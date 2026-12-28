@@ -172,6 +172,14 @@ Un clic apre il suggerimento con problema, motivo tecnico, codice interessato, s
 
 La gravità va da **Info** a **Miglioramento**, **Avviso**, **Errore** e **Critico**. I suggerimenti del modello AI possono essere sbagliati: leggi sempre il motivo prima di accettare.
 
+## Domande sul codice
+
+Nella modalità completa, la scheda **Domande** al centro apre una conversazione con il modello AI. Scrivi la domanda e premi Invio; Maiusc+Invio va a capo.
+
+Il modello riceve il file corrente (tutto, o le righe attorno al cursore se è troppo grande), le parti del progetto che somigliano alla domanda e gli ultimi scambi della conversazione. Non vede quindi l'intero progetto in una volta: per una risposta precisa apri il file che ti interessa e nomina funzioni e classi.
+
+**Interrompi** ferma la risposta, **Nuova** azzera la conversazione. La conversazione non viene salvata e si azzera anche quando apri un altro progetto. Una domanda ha la precedenza sull'analisi in corso, che riparte dopo. Il modello non modifica i file.
+
 ## Applicare una modifica
 
 ![Confronto](immagini/confronto.png)
